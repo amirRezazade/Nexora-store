@@ -40,7 +40,7 @@ async function loadCategoryMenuData(): Promise<CategoryMenuPayload> {
   "use cache";
   cacheTag("categories");
   cacheTag("products");
-  cacheLife("minutes");
+  cacheLife("storefront");
 
   const [treeResult, productsResult] = await Promise.all([
     getCategoryTreeResult(),

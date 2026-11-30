@@ -134,7 +134,7 @@ async function fetchPublishedArticleRows(): Promise<ArticleRow[] | null> {
 async function loadHomeArticles(locale: string): Promise<HomeArticle[]> {
   "use cache";
   cacheTag("articles");
-  cacheLife("minutes");
+  cacheLife("storefront");
 
   const rows = await fetchPublishedArticleRows();
   // خطا پرتاب میشود تا وارد کش نشود و درخواست بعدی دوباره تلاش کند.
@@ -198,7 +198,7 @@ async function fetchArticleRow(slug: string): Promise<ArticleRow | null> {
 async function loadArticleDetail(slug: string, locale: string): Promise<ArticleDetail | null> {
   "use cache";
   cacheTag("articles");
-  cacheLife("minutes");
+  cacheLife("storefront");
 
   const row = await fetchArticleRow(slug);
   if (!row) return null;

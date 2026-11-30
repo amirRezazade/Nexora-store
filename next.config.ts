@@ -4,6 +4,8 @@ import createNextIntlPlugin from "next-intl/plugin";
 // مسیر صریح فایل پیکربندی i18n — next-intl از اینجا messages و locale را می‌خواند
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
+const DAY = 24 * 60 * 60;
+
 /**
  * دامنهٔ Storage سوپابیس برای بهینه‌سازی تصاویر.
  *
@@ -22,6 +24,18 @@ try {
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  cacheLife: {
+    /**
+     * محتوای نسبتاً پایدار فروشگاه (کاتالوگ، دستهها، برندها، بنرها، مقالات):
+     * کلاینت تا ۳ روز از کش استفاده میکند، سرور هر ۵ روز بهصورت پسزمینه تازه
+     * میشود و بعد از ۷ روز منقضی میشود. پروژهٔ دمو است، نیازی به تازهسازی دقیقهای نیست.
+     */
+    storefront: {
+      stale: 3 * DAY,
+      revalidate: 5 * DAY,
+      expire: 7 * DAY,
+    },
+  },
   images: {
     // quality={95} در کارت‌ها فقط وقتی مجاز است که در این لیست باشد؛
     // در غیر این صورت Next به سکوت کیفیت پیشفرض ۷۵ برمیگردد.

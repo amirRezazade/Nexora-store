@@ -113,7 +113,7 @@ async function fetchActiveCategoryRows(
 async function loadCategoryTree(): Promise<CategoryNode[]> {
   "use cache";
   cacheTag("categories");
-  cacheLife("hours");
+  cacheLife("storefront");
 
   const rows = await fetchActiveCategoryRows();
   // پرتاب خطا بیرون از کش انجام میشود تا نتیجهٔ شکستخورده کش نشود.
@@ -166,13 +166,13 @@ export interface HomeCategory {
 /**
  * دستههای دارای تصویر را برای اسلایدر صفحهٔ اصلی میخواند.
  * - دستههای بدون `image_path` حذف میشوند (پس فقط دستههای اصلی عکسدار میمانند)
- * - عمر کش کوتاهتر از منو است تا عکسهای تازهآپلودشده زودتر دیده شوند
+ * - از همان کش طولانیِ منو استفاده میکند (پروژهٔ دمو، تازهسازی چند روزه کافی است)
  * - خواندن دیتابیس شکست بخورد → خطا پرتاب میشود تا کش نشود
  */
 async function loadHomeCategories(): Promise<HomeCategory[]> {
   "use cache";
   cacheTag("categories");
-  cacheLife("minutes");
+  cacheLife("storefront");
 
   const rows = await fetchActiveCategoryRows();
   if (!rows) throw new Error("Failed to load home categories");
@@ -215,7 +215,7 @@ const categorySlugSchema = z.string().trim().min(1).max(120).regex(/^[a-z0-9-]+$
 async function loadCategoryBySlug(slug: string): Promise<CategoryDetailResult> {
   "use cache";
   cacheTag("categories");
-  cacheLife("hours");
+  cacheLife("storefront");
 
   const rows = await fetchActiveCategoryRows({ slug: `eq.${slug}`, limit: "1" });
   if (!rows) throw new Error("Failed to load category by slug");

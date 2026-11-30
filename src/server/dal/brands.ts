@@ -96,7 +96,7 @@ async function fetchActiveBrandRows(): Promise<BrandRow[] | null> {
 async function loadHomeBrands(locale: string): Promise<HomeBrand[]> {
   "use cache";
   cacheTag("brands");
-  cacheLife("minutes");
+  cacheLife("storefront");
 
   const rows = await fetchActiveBrandRows();
   // خطا پرتاب میشود تا وارد کش نشود و درخواست بعدی دوباره تلاش کند.

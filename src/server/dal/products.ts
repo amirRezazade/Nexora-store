@@ -838,7 +838,7 @@ export interface MenuProduct {
 async function loadDealProducts(limit: number): Promise<ProductSummary[]> {
   "use cache";
   cacheTag("products");
-  cacheLife("minutes");
+  cacheLife("storefront");
 
   const { data, error } = await getPublicSupabaseClient()
     .from(PRODUCTS_TABLE)
@@ -978,7 +978,7 @@ async function loadProductsByCategory(
   "use cache";
   cacheTag("products");
   cacheTag("categories");
-  cacheLife("minutes");
+  cacheLife("storefront");
 
   const { data: categoryRows, error: categoryError } = await getPublicSupabaseClient()
     .from("categories")
@@ -1063,7 +1063,8 @@ export async function listProductsByCategory({
 async function loadBestSellerProducts(limit: number, days: number): Promise<ProductSummary[]> {
   "use cache";
   cacheTag("products");
-  cacheLife("minutes");
+  // پرفروشها روزی یکبار تازه میشوند (پروفایل «days»)
+  cacheLife("days");
 
   const { data, error } = await getPublicSupabaseClient().rpc(BESTSELLERS_RPC, {
     p_days: days,
@@ -1117,7 +1118,7 @@ export async function listBestSellerProducts({
 async function loadNewArrivalProducts(limit: number): Promise<ProductSummary[]> {
   "use cache";
   cacheTag("products");
-  cacheLife("minutes");
+  cacheLife("storefront");
 
   const { data, error } = await getPublicSupabaseClient()
     .from(PRODUCTS_TABLE)

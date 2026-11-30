@@ -204,7 +204,7 @@ async function fetchActiveBannerRows(isHero: boolean, limit: number): Promise<Ba
 async function loadHeroBanners(locale: string): Promise<HeroBanner[]> {
   "use cache";
   cacheTag("banners");
-  cacheLife("hours");
+  cacheLife("storefront");
 
   const rows = await fetchActiveBannerRows(true, MAX_HERO_BANNERS);
   // خطا را بهجای برگرداندن، پرتاب میکنیم تا ورودی کش ساخته نشود و درخواست
@@ -229,7 +229,7 @@ export async function getHeroBanners(locale: string): Promise<HeroBannersResult>
 async function loadPromoBanners(locale: string): Promise<PromoBanner[]> {
   "use cache";
   cacheTag("banners");
-  cacheLife("hours");
+  cacheLife("storefront");
 
   const rows = await fetchActiveBannerRows(false, MAX_PROMO_BANNERS);
   if (!rows) throw new Error("Failed to load promo banners");
