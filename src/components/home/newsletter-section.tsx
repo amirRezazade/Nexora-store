@@ -13,11 +13,11 @@ export async function NewsletterSection({ dir, locale }: { dir: "rtl" | "ltr"; l
 
   return (
     <section dir={dir} aria-labelledby="newsletter-title" className="mx-auto max-w-[90rem] px-3 pb-8 xs:px-4 sm:px-6">
-      <div className="relative overflow-hidden rounded-2xl py-10 bg-surface-secondary ring-1 ring-border">
-        <Image src="/promo/newsletter2.webp" alt="" fill sizes="(max-width: 1440px) 100vw, 90rem" className="object-cover opacity-40 dark:opacity-20" />
-        <div aria-hidden className="absolute inset-0 bg-surface/30 dark:bg-surface/85" />
+      <div className="relative overflow-hidden rounded-2xl px-2 py-4 sm:py-10 bg-[url('/promo/newsletter2.webp')] bg-cover bg-center bg-surface-secondary ring-1 ring-border">
+        {/* <Image src="/promo/newsletter2.webp" alt="" fill sizes="(max-width: 1440px) 100vw, 90rem" className="object-cover  dark:opacity-20" /> */}
+        <div aria-hidden className="absolute inset-0 bg-surface/30 " />
 
-        <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center justify-center lg:gap-18">
+        <div className="relative z-10 flex flex-col gap-5 md:flex-row items-center justify-center xl:gap-18">
           <div className="flex items-center gap-3 sm:gap-4">
             <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary-text ring-1 ring-border sm:h-14 sm:w-14">
               <PaperPlaneTilt className="h-7 w-7 sm:h-8 sm:w-8" weight="fill" />
