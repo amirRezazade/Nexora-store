@@ -185,13 +185,13 @@ async function fetchArticleRow(slug: string): Promise<ArticleRow | null> {
     });
     if (!res.ok) {
       console.error(`[dal/articles] Supabase responded ${res.status}`);
-      return null;
+      throw new Error(`Supabase responded ${res.status}`);
     }
     const rows = z.array(articleRowSchema).parse(await res.json());
     return rows[0] ?? null;
   } catch (error) {
     console.error("[dal/articles] Failed to load article:", error);
-    return null;
+    throw new Error("Failed to load article");
   }
 }
 
@@ -216,7 +216,7 @@ async function loadArticleDetail(slug: string, locale: string): Promise<ArticleD
   };
 }
 
-/** خطای دیتابیس و مقالهٔ ناموجود هر دو article=null میدهند؛ چیزی کش نمیشود. */
+/** خطای دیتابیس پرتاب میشود و کش نمیشود؛ مقالهٔ ناموجود null کش میشود. */
 export async function getArticleBySlug(
   slug: string,
   locale: string,

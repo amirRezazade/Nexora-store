@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { User } from "@phosphor-icons/react/dist/ssr";
 import { Link } from "@/i18n/navigation";
 import { getCategoryTree } from "@/server/dal/categories";
+import { getCategoryMenuData } from "@/server/dal/category-menu";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { SearchBox, SearchBoxFallback } from "./search-box";
@@ -33,7 +34,10 @@ import { AnnouncementBar } from "./announcement-bar";
 export async function SiteHeader() {
   const common = await getTranslations("common");
   const nav = await getTranslations("nav");
-  const tree = await getCategoryTree();
+  const [tree, categoryMenu] = await Promise.all([
+    getCategoryTree(),
+    getCategoryMenuData(),
+  ]);
 
   const iconBtn = "inline-flex h-11 w-11 items-center justify-center rounded-xl text-text-secondary transition-all duration-150 hover:bg-icon-surface hover:text-primary-text active:scale-95 sm:h-10 sm:w-10";
 
@@ -81,7 +85,7 @@ export async function SiteHeader() {
             {/* ناوبری — تک‌نمونه: زیر md مخفی (در منو)؛ md–xl ردیف دوم تمام‌عرض؛ xl+ در ردیف اصلی.
                 فقط لینک‌ها در ظرف اسکرول افقی هستند تا مگا‌منوی دسته‌بندی‌ها بریده نشود. */}
             <nav aria-label={nav("sectionsNavigation")} className="order-4 ms-auto hidden min-w-0 items-center gap-3 md:flex md:w-full md:basis-full xl:order-2 xl:w-auto xl:basis-auto">
-              <CategoriesDropdown tree={tree} />
+              <CategoriesDropdown data={categoryMenu} />
               <div className="flex min-w-0 flex-1 items-center gap-3 overflow-x-auto [scrollbar-width:none] xl:flex-none [&::-webkit-scrollbar]:hidden">
                 <NavLinks withSpecial />
               </div>

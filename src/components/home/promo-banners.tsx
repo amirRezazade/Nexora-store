@@ -26,7 +26,7 @@ export async function PromoBanners({ banners }: { banners: PromoBanner[] }) {
   const t = await getTranslations("home.promoBanners");
   if (banners.length === 0) return null;
 
-  const frameClass = "relative aspect-[4/3] sm:aspect-[5/3] md:aspect-[7/3] overflow-hidden rounded-xl bg-stone-950 lg:aspect-[8/3] xl:aspect-[9/3]";
+  const frameClass = "relative aspect-[4/3] xs:aspect-[5/3] sm:aspect-[6/3] md:aspect-[7/3] overflow-hidden rounded-xl bg-stone-950 lg:aspect-[8/3] xl:aspect-[9/3]";
 
   return (
     <section aria-label={t("label")} className="mx-auto max-w-[90rem] px-3 py-2 xs:px-4 sm:px-6 sm:py-3">

@@ -101,40 +101,48 @@
    ───────────────────────────────────────────── */
 /* #f0eff6 */
 /* #f6f6f6 */
+
 :root {
-  --background: #fbfbfd;
+  --background: #f8f8fa;
   --surface: #ffffff;
-  /* --surface-secondary: #f0f0f7; */
   --surface-secondary: #f6f6f6;
-  --surface-tertiary: #e6e2ec;
-  --icon-surface: #f8f8fb; /* سطح مخصوص آیکون‌ها: خیلی نزدیک به پسزمینهٔ صفحه */
-  --foreground: #0d0f17;
-  --text-secondary: #52535f;
-  --text-muted: #6b6b7b; /* Muted شما #838393 بود؛ برای AA کمی تیره‌تر شد */
-  --border: #e6e2ec;
-  --border-strong: #c6c7d7;
+  --surface-tertiary: #eae7e4;
+  --icon-surface: #f7f5f2;
 
-  --primary: #fa5700;
-  --primary-hover: #e95600;
-  --primary-foreground: #0d0f17; /* متن تیره روی نارنجی روشن — کنتراست ۶.۵ به‌جای ۲.۹ با سفید */
-  --primary-soft: #fce0d0;
-  --primary-text: #c2410c; /* فقط برای متن/آیکون نارنجی؛ خودِ fill همان #fa5700 می‌ماند */
+  --foreground: #1f1f1f;
+  --text-secondary: #62636a;
+  --text-muted: #92939a;
 
-  /* رنگ متنِ وضعیت‌ها تیره‌تر از fill است تا روی سفید/تینت AA شود */
+  --border: #e5e2df;
+  --border-strong: #c9c5c1;
+
+  --primary: #ff7a00;
+  --primary-hover: #f06400;
+  --primary-foreground: #1f1f1f;
+  --primary-soft: #fff0e2;
+  --primary-text: #c65300;
+
+  /* Success */
   --success: #16a36a;
   --success-text: #0e7c50;
   --success-bg: #e8f6f0;
   --success-foreground: #0d0f17;
+
+  /* Warning */
   --warning: #f5a623;
   --warning-text: #9a5b00;
   --warning-bg: #fdf2df;
   --warning-foreground: #0d0f17;
+
+  /* Error */
   --error: #e5484d;
   --error-text: #c62a2f;
   --error-bg: #fcebec;
   --error-foreground: #0d0f17;
+
+  /* Info */
   --info: #3366cc;
-  --info-text: #3366cc;
+  --info-text: #2854a6;
   --info-bg: #ebf0fa;
   --info-foreground: #0d0f17;
 
@@ -143,27 +151,27 @@
 
 .dark {
   /* Background & Surfaces */
-  --background: #0c0d10;
-  --surface: #15171c;
-  --surface-secondary: #20232a;
-  --surface-tertiary: #2b2f38;
-  --icon-surface: #1c2027;
+  --background: #0b0b0d;
+  --surface: #19191c;
+  --surface-secondary: #222327;
+  --surface-tertiary: #292b30;
+  --icon-surface: #202024;
 
   /* Typography */
-  --foreground: #f4f5f7;
-  --text-secondary: #c4cad4;
-  --text-muted: #9aa3b2;
+  --foreground: #f5f5f5;
+  --text-secondary: #b8b8be;
+  --text-muted: #85858d;
 
   /* Borders */
-  --border: #2b3039;
-  --border-strong: #414957;
+  --border: #303237;
+  --border-strong: #45484d;
 
   /* Primary / Brand */
-  --primary: #ff6b1a;
-  --primary-hover: #f05a0a;
-  --primary-foreground: #170d07;
-  --primary-soft: #351b12;
-  --primary-text: #ff7836;
+  --primary: #ff7a00;
+  --primary-hover: #f06400;
+  --primary-foreground: #1f1f1f;
+  --primary-soft: #38200f;
+  --primary-text: #ff914d;
 
   /* Success */
   --success: #34d399;
@@ -268,7 +276,10 @@ body {
   background: var(--background);
   color: var(--foreground);
 }
-
+.shadow1 {
+  @apply border border-text-muted/20;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+}
 /* فوکوس قابل مشاهده برای دسترس‌پذیری (WCAG 2.2 AA) */
 :focus-visible {
   outline: 2px solid var(--primary);
@@ -279,6 +290,14 @@ body {
 .search-box:focus-visible,
 .search-box :focus-visible {
   outline: none;
+}
+
+/* ورودی خبرنامه: موقع فوکوس نه بوردر دارد نه outline (طبق درخواست طراحی) */
+.newsletter-email-input:focus,
+.newsletter-email-input:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
 }
 
 /* ─────────────────────────────────────────────

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { ProductSummary } from "@/server/dal/products";
 import { ProductCard } from "@/components/products/product-card";
+import { useDampedDrag } from "@/hooks/use-damped-drag";
 import { SectionHeader } from "./section-header";
 
 export interface FeaturedCategoryTab {
@@ -34,12 +35,17 @@ export function FeaturedProducts({ categories, dir, locale }: { categories: Feat
     align: "start",
     direction: dir,
     containScroll: "trimSnaps",
-    duration: 35,
+    duration: 25,
+    // کشش آزاد: موقع رها کردن موس به نزدیکترین اسلاید اسنپ نمیشود؛
+    // هر جا که رها شود همانجا میماند (حتی اگر اسلاید اول نصفه باشد).
+    dragFree: true,
     breakpoints: {
       "(max-width: 639px)": { align: "center", containScroll: false },
     },
   });
   const [canScroll, setCanScroll] = useState({ prev: false, next: false });
+  // همان میرایی اسلایدرهای محصولات تا با یک حرکت کوچک، چند اسلاید رد نشود.
+  useDampedDrag(emblaApi);
 
   useEffect(() => {
     if (!emblaApi) return;
@@ -98,19 +104,10 @@ export function FeaturedProducts({ categories, dir, locale }: { categories: Feat
 
   return (
     <div dir={dir} className="min-w-0">
-      <SectionHeader
-        title={t("title")}
-        subtitle={t("subtitle")}
-        viewAll={{ href: "/shop", label: t("viewAll") }}
-      />
+      <SectionHeader title={t("title")} subtitle={t("subtitle")} viewAll={{ href: "/shop", label: t("viewAll") }} />
 
       <div className="mb-4 flex items-center gap-3 sm:mb-5">
-        <div
-          role="tablist"
-          aria-label={t("tablistLabel")}
-          aria-describedby={`${tabsId}-hint`}
-          className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2"
-        >
+        <div role="tablist" aria-label={t("tablistLabel")} aria-describedby={`${tabsId}-hint`} className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2">
           {categories.map((category, index) => {
             const selected = category.id === active?.id;
             return (
@@ -127,7 +124,7 @@ export function FeaturedProducts({ categories, dir, locale }: { categories: Feat
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setActiveId(category.id)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
-                className={cn("inline-flex h-8 shrink-0 items-center justify-center rounded-full px-3 text-[11px] font-medium transition-colors sm:text-xs", focusRing, selected ? "bg-primary text-primary-foreground" : " bg-surface-secondary/50 text-foreground/85 hover:bg-surface-secondary ")}
+                className={cn("inline-flex h-8 shrink-0 items-center justify-center rounded-full px-3 text-[11px] font-medium transition-colors sm:text-xs", focusRing, selected ? "bg-primary text-white" : " bg-surface text-foreground/85 hover:text-primary border border-text-muted/10")}
               >
                 {category.name}
               </button>
@@ -148,12 +145,7 @@ export function FeaturedProducts({ categories, dir, locale }: { categories: Feat
         </div>
       </div>
 
-      <div
-        id={`${tabsId}-panel`}
-        role="tabpanel"
-        aria-labelledby={active ? `${tabsId}-tab-${active.id}` : undefined}
-        className="min-w-0 focus-visible:outline-none"
-      >
+      <div id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={active ? `${tabsId}-tab-${active.id}` : undefined} className="min-w-0 focus-visible:outline-none">
         <div role="region" aria-roledescription="carousel" aria-label={t("carouselLabel")} className="min-w-0">
           <div ref={viewportRef} tabIndex={0} onKeyDown={handleKeyDown} className={cn("overflow-hidden", focusRing)}>
             <div className="flex touch-pan-y gap-3 sm:gap-4">

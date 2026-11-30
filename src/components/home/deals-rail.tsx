@@ -29,7 +29,7 @@ import { useDampedDrag } from "@/hooks/use-damped-drag";
  * عرض هر اسلاید: کارتهای پیشنهاد کمی عریضتر از حالت جمعوجور عمومی هستند.
  * فاصلهی بین کارتها هم داخل basis لحاظ شده است.
  */
-const slideBasis = "shrink-0 grow-0 min-w-[190px] xs:min-w-[220px] basis-[62%] xs:basis-[46%] sm:basis-[38%] md:basis-[28%] lg:basis-[24%] xl:basis-[21%]";
+const slideBasis = "shrink-0 grow-0 min-w-[190px] xs:min-w-[220px] basis-[62%] xs:basis-[46%] sm:basis-[38%] md:basis-[28%] lg:basis-[24%] xl:basis-[21%] p-1";
 
 const imageSizes = "(max-width: 480px) 62vw, (max-width: 640px) 46vw, (max-width: 768px) 38vw, (max-width: 1024px) 28vw, (max-width: 1280px) 24vw, 21vw";
 

@@ -16,7 +16,7 @@ const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible
 
 const control = "size-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-muted shadow-sm transition-colors hover:bg-surface-secondary hover:text-foreground disabled:cursor-default disabled:opacity-40 disabled:hover:bg-surface disabled:hover:text-text-muted";
 
-const slideBasis = "shrink-0 grow-0 min-w-[190px] xs:min-w-[220px] basis-[62%] xs:basis-[38%] sm:basis-[34%] md:basis-[25%] lg:basis-[20%] xl:basis-[17%] p-1";
+const slideBasis = "shrink-0 grow-0 min-w-[290px] lg:min-w-[370px] max-w-[420px] min-h-33 basis-[80%] xs:basis-[63%]  md:basis-[42%] lg:basis-[35%] 2xl:basis-[32%] p-1";
 const imageSizes = "(max-width: 480px) 62vw, (max-width: 640px) 38vw, (max-width: 768px) 34vw, (max-width: 1024px) 25vw, (max-width: 1280px) 20vw, 17vw";
 
 /** اسلایدر مقالات — همان الگوی پرفروشها: فلشها در دو طرف، کشش آزاد و RTL */
@@ -66,15 +66,12 @@ export function ArticlesRail({ articles, dir, locale }: { articles: HomeArticle[
 
   return (
     <div dir={dir} className="min-w-0">
-      <SectionHeader
-        title={t("title")}
-        subtitle={t("subtitle")}
-        viewAll={{ href: "/articles", label: t("viewAll") }}
-        align="start"
-      />
+      <SectionHeader title={t("title")} subtitle={t("subtitle")} viewAll={{ href: "/articles", label: t("viewAll") }} align="start" />
 
       <div role="region" aria-roledescription="carousel" aria-label={t("carouselLabel")} aria-describedby={hintId} className="relative min-w-0">
-        <p id={hintId} className="sr-only">{t("keyboardHint")}</p>
+        <p id={hintId} className="sr-only">
+          {t("keyboardHint")}
+        </p>
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => emblaApi?.scrollPrev()} aria-label={t("previous")} disabled={!canScroll.prev} className={cn("hidden sm:inline-flex", control, focusRing)}>
             <CaretLeft className="size-[1.15rem] rtl:rotate-180" weight="bold" aria-hidden />
@@ -88,12 +85,12 @@ export function ArticlesRail({ articles, dir, locale }: { articles: HomeArticle[
 
                 return (
                   <article key={article.id} role="group" aria-label={t("slideLabel", { index: index + 1, total: articles.length })} className={slideBasis}>
-                    <div className="group flex h-full flex-col overflow-hidden rounded-xl bg-surface-secondary shadow-sm ring-1 ring-border transition-shadow duration-200 hover:shadow-md">
-                      <Link href={href} prefetch={false} className={cn("relative block aspect-[4/3] shrink-0 overflow-hidden bg-surface-tertiary", focusRing)}>
+                    <div className="group flex h-full overflow-hidden rounded-xl select-none ring-1 ring-border shadow1 ">
+                      <Link href={href} prefetch={false} className={cn("relative block aspect-[1/1] md:aspect-2/1 max-w-2/5 shrink-0 overflow-hidden ", focusRing)}>
                         <Image src={article.coverImageUrl} alt={article.title} fill sizes={imageSizes} className="object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
                       </Link>
-                      <div className="flex flex-1 flex-col gap-2 p-3">
-                        <h3 className="line-clamp-2 text-sm font-bold text-foreground">
+                      <div className="flex flex-1 flex-col gap-1 xs:gap-2 p-3">
+                        <h3 className="line-clamp-2 text-xs sm:text-sm font-bold text-foreground">
                           <Link href={href} prefetch={false} className={cn("transition-colors hover:text-primary-text", focusRing)}>
                             {article.title}
                           </Link>

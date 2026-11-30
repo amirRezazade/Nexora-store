@@ -5,13 +5,13 @@
       "description": "Shop tech and lifestyle products online with authenticity guaranteed, great prices and fast delivery.",
       "siteName": "Nexora"
     },
+    "viewAllShort": "View all",
     "hero": {
       "hiddenTitle": "Nexora — tech and lifestyle, all in one place",
       "carouselLabel": "Featured at Nexora",
       "slideLabel": "Slide {index} of {total}",
       "goToSlide": "Go to slide {index}",
-      "previous": "Previous slide",
-      "next": "Next slide"
+      "badge": "Big deals this week"
     },
     "promoBanners": {
       "label": "Promotional offers",

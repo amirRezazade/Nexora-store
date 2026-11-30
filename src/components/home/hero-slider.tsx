@@ -5,7 +5,6 @@ import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import Fade from "embla-carousel-fade";
 import type { EmblaPluginType } from "embla-carousel";
-import { CaretLeft, CaretRight } from "@phosphor-icons/react/dist/ssr";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -47,7 +46,7 @@ import { cn } from "@/lib/utils";
  *  - هر اسلاید aria-roledescription="slide" دارد و اسلایدهای غیرفعال inert هستند
  *    تا لینک‌های نامرئی با Tab قابل دسترسی نباشند.
  *  - پخش خودکار با hover، با فوکوس (کیبورد) و با prefers-reduced-motion متوقف
- *    می‌شود؛ نقطه‌ها و دکمه‌های قبلی/بعدی هم کنترل دستی می‌دهند.
+ *    میشود؛ نقطهها تنها کنترل دستی اسلایدراند (دکمه قبلی/بعدی وجود ندارد).
  */
 
 /**
@@ -86,8 +85,7 @@ const AUTOPLAY_DELAY = 7000;
  * تصویر هم‌خوان باشد و جدول بنرها چنین ستونی ندارد؛ گرادیان تیره روی تصویر
  * روشن و تیره هر دو خوانا است، پس متن همیشه سفید می‌ماند.
  */
-const horizontalScrim =
-  "bg-[linear-gradient(to_right,rgba(10,9,8,0.9)_0%,rgba(10,9,8,0.8)_26%,rgba(10,9,8,0.5)_46%,rgba(10,9,8,0.16)_64%,rgba(10,9,8,0)_78%)]";
+const horizontalScrim = "bg-[linear-gradient(to_right,rgba(10,9,8,0.9)_0%,rgba(10,9,8,0.8)_26%,rgba(10,9,8,0.5)_46%,rgba(10,9,8,0.16)_64%,rgba(10,9,8,0)_78%)]";
 
 /**
  * موبایل: متن در فضای خالی بالای تصویر می‌نشیند، پس پردهٔ تیره باید از بالا
@@ -95,24 +93,20 @@ const horizontalScrim =
  * گرادیان تضمین می‌کند متن سفید روی هر دو خوانا بماند و در عین حال سوژهٔ پایین
  * تصویر را تیره نکند.
  */
-const mobileTopScrim =
-  "bg-[linear-gradient(to_bottom,rgba(10,9,8,0.66)_0%,rgba(10,9,8,0.6)_30%,rgba(10,9,8,0.5)_38%,rgba(10,9,8,0)_45%)]";
+const mobileTopScrim = "bg-[linear-gradient(to_bottom,rgba(10,9,8,0.66)_0%,rgba(10,9,8,0.6)_30%,rgba(10,9,8,0.5)_38%,rgba(10,9,8,0)_45%)]";
 
 /** پردهٔ سبک پایین صفحه فقط برای خوانایی نقطه‌های اسلایدر روی عکس روشن. */
-const mobileControlsScrim =
-  "bg-[linear-gradient(to_top,rgba(10,9,8,0.7)_0%,rgba(10,9,8,0.3)_8%,rgba(10,9,8,0)_20%)]";
+const mobileControlsScrim = "bg-[linear-gradient(to_top,rgba(10,9,8,0.7)_0%,rgba(10,9,8,0.3)_8%,rgba(10,9,8,0)_20%)]";
 
 /** استایل متن و کنترل‌ها روی پردهٔ تیره — مستقل از روشنایی تصویر بنر */
 const overlay = {
   title: "text-white",
   body: "text-white/85",
   dot: "bg-white/35 hover:bg-white/60",
-  dotActive: "bg-white",
-  control: "border-white/25 bg-white/10 text-white hover:bg-white/20",
+  dotActive: "bg-primary",
 };
 
-const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
 
 export function HeroSlider({ slides, dir }: { slides: HeroSlide[]; dir: "rtl" | "ltr" }) {
   const t = useTranslations("home");
@@ -181,7 +175,7 @@ export function HeroSlider({ slides, dir }: { slides: HeroSlide[]; dir: "rtl" | 
           emblaApi?.plugins().autoplay?.play();
         }
       }}
-      className="relative isolate aspect-[9/16] max-h-[70svh] w-full max-[359px]:max-h-[78svh] select-none overflow-hidden bg-stone-950 md:aspect-auto md:h-[24rem] lg:h-[25rem] xl:h-[28rem]"
+      className="relative isolate aspect-[9/16] max-h-[70svh] w-full max-[359px]:max-h-[78svh] select-none overflow-hidden bg-stone-950 md:aspect-auto md:h-[26rem] lg:h-[28rem] xl:h-[31rem]"
     >
       <div ref={viewportRef} className="absolute inset-0 overflow-hidden">
         {/* dir="ltr" عمداً: چیدمان ردیف باید مثل فرض پلاگین fade باشد (توضیح بالا) */}
@@ -190,80 +184,37 @@ export function HeroSlider({ slides, dir }: { slides: HeroSlide[]; dir: "rtl" | 
             const isActive = index === selected;
 
             return (
-              <div
-                key={slide.id}
-                role="group"
-                aria-roledescription="slide"
-                aria-label={t("hero.slideLabel", { index: index + 1, total })}
-                aria-hidden={!isActive}
-                dir={dir}
-                className="relative h-full w-full shrink-0 grow-0 basis-full"
-              >
+              <div key={slide.id} role="group" aria-roledescription="slide" aria-label={t("hero.slideLabel", { index: index + 1, total })} aria-hidden={!isActive} dir={dir} className="relative h-full w-full shrink-0 grow-0 basis-full">
                 {/* گروه تصویر: فقط در دسکتاپ و RTL آینه می‌شود تا سوژهٔ عکس زیر متن نیفتد؛
                     متن موبایل بالای تصویر است، پس تصویر موبایل آینه نمی‌شود */}
                 <div className="absolute inset-0 md:rtl:scale-x-[-1]">
                   {/* موبایل تصویر عمودی، از md به بالا تصویر افقی — فقط یکی دانلود می‌شود */}
                   <picture className="absolute inset-0 block">
                     <source media="(min-width: 768px)" srcSet={slide.media.desktopSrcSet} />
-                    <img
-                      src={slide.media.mobileSrc}
-                      srcSet={slide.media.mobileSrcSet}
-                      sizes="100vw"
-                      alt={slide.media.alt}
-                      loading={index === 0 ? "eager" : "lazy"}
-                      fetchPriority={index === 0 ? "high" : "auto"}
-                      draggable={false}
-                      className="h-full w-full object-cover object-bottom md:object-center"
-                    />
+                    <img src={slide.media.mobileSrc} srcSet={slide.media.mobileSrcSet} sizes="100vw" alt={slide.media.alt} loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} draggable={false} className="h-full w-full object-cover object-bottom md:object-center" />
                   </picture>
-                  <div
-                    aria-hidden
-                    className={cn("absolute inset-0 hidden md:block", horizontalScrim)}
-                  />
+                  <div aria-hidden className={cn("absolute inset-0 hidden md:block", horizontalScrim)} />
                 </div>
 
                 <div aria-hidden className={cn("absolute inset-0 md:hidden", mobileTopScrim)} />
-                <div
-                  aria-hidden
-                  className={cn("absolute inset-0 md:hidden", mobileControlsScrim)}
-                />
+                <div aria-hidden className={cn("absolute inset-0 md:hidden", mobileControlsScrim)} />
 
                 {/* متن روی فضای خالی عکس */}
                 <div className="absolute inset-0 flex items-start md:items-center">
                   <div className="mx-auto w-full max-w-[90rem] px-5 xs:px-6 md:px-10 lg:px-14">
-                    <div
-                      inert={!isActive}
-                      className="flex max-w-[30rem] flex-col items-start gap-3 pt-7 xs:pt-8 sm:gap-4 md:max-w-[34rem] md:pt-0 md:pb-8 lg:max-w-[36rem]"
-                    >
-                      <h2
-                        className={cn(
-                          "text-balance text-[1.75rem] font-black leading-[1.15] tracking-tight xs:text-[2rem] sm:text-4xl lg:text-[2.75rem]",
-                          overlay.title,
-                        )}
-                      >
-                        {slide.title}
-                      </h2>
+                    <div inert={!isActive} className="flex max-w-[30rem] flex-col items-start gap-3 pt-7 xs:pt-8 sm:gap-4 md:max-w-[34rem] md:pt-0 md:pb-8 lg:max-w-[36rem]">
+                      <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-brand-100/80 p-0.5 pe-2 text-[10px] font-bold uppercase tracking-wide text-foreground shadow-sm">
+                        <span className="rounded-full bg-primary size-5.5 flex justify-center items-center text-white">%</span>
+                        {t("hero.badge")}
+                      </span>
 
-                      {slide.subtitle && (
-                        <p
-                          className={cn(
-                            "max-w-[28rem] text-sm leading-6 sm:text-base sm:leading-7",
-                            overlay.body,
-                          )}
-                        >
-                          {slide.subtitle}
-                        </p>
-                      )}
+                      <h2 className={cn("text-balance text-[1.75rem] font-black leading-[1.15] tracking-tight xs:text-[2rem] sm:text-4xl lg:text-[2.75rem]", overlay.title)}>{slide.title}</h2>
+
+                      {slide.subtitle && <p className={cn("max-w-[28rem] text-sm leading-6 sm:text-base sm:leading-7", overlay.body)}>{slide.subtitle}</p>}
 
                       {slide.primary && (
                         <div className="mt-1 flex flex-wrap items-center gap-2.5 sm:gap-3">
-                          <Link
-                            href={slide.primary.href}
-                            className={cn(
-                              "gradient-brand inline-flex h-11 items-center rounded-full px-5 text-sm font-bold shadow-sm transition-all duration-150 hover:brightness-110 active:scale-[0.99] sm:h-12 sm:px-7 sm:text-base",
-                              focusRing,
-                            )}
-                          >
+                          <Link href={slide.primary.href} className={cn("gradient-brand inline-flex h-11 items-center rounded-full px-5 text-sm font-bold shadow-sm transition-all duration-150 hover:brightness-110 active:scale-[0.99] sm:h-12 sm:px-7 sm:text-base", focusRing)}>
                             {slide.primary.label}
                           </Link>
                         </div>
@@ -277,7 +228,7 @@ export function HeroSlider({ slides, dir }: { slides: HeroSlide[]; dir: "rtl" | 
         </div>
       </div>
 
-      {/* کنترل‌ها: نقطه‌ها و دکمه‌های قبلی/بعدی، هر دو در سمت متن */}
+      {/* کنترلها: فقط نقطهها، در سمت متن */}
       {total > 1 && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10">
           <div className="mx-auto flex max-w-[90rem] items-center gap-3 px-5 pb-5 xs:px-6 md:gap-4 md:px-10 md:pb-6 lg:px-14">
@@ -290,40 +241,9 @@ export function HeroSlider({ slides, dir }: { slides: HeroSlide[]; dir: "rtl" | 
                   aria-label={t("hero.goToSlide", { index: index + 1 })}
                   aria-current={index === selected}
                   // ناحیهٔ لمس بزرگ‌تر از خود نقطهٔ ۱۰ پیکسلی
-                  className={cn(
-                    "relative h-2.5 rounded-full transition-all duration-300 before:absolute before:-inset-2.5 before:content-['']",
-                    index === selected ? cn("w-7", overlay.dotActive) : cn("w-2.5", overlay.dot),
-                    focusRing,
-                  )}
+                  className={cn("relative h-2.5 rounded-full transition-all duration-300 before:absolute before:-inset-2.5 before:content-['']", index === selected ? cn("w-6 ", overlay.dotActive) : cn("w-2.5", overlay.dot), focusRing)}
                 />
               ))}
-            </div>
-
-            <div className="pointer-events-auto hidden items-center gap-2 md:flex">
-              <button
-                type="button"
-                onClick={() => emblaApi?.scrollPrev()}
-                aria-label={t("hero.previous")}
-                className={cn(
-                  "inline-flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-sm transition-colors",
-                  overlay.control,
-                  focusRing,
-                )}
-              >
-                <CaretLeft className="h-[1.125rem] w-[1.125rem] rtl:rotate-180" aria-hidden />
-              </button>
-              <button
-                type="button"
-                onClick={() => emblaApi?.scrollNext()}
-                aria-label={t("hero.next")}
-                className={cn(
-                  "inline-flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-sm transition-colors",
-                  overlay.control,
-                  focusRing,
-                )}
-              >
-                <CaretRight className="h-[1.125rem] w-[1.125rem] rtl:rotate-180" aria-hidden />
-              </button>
             </div>
           </div>
         </div>

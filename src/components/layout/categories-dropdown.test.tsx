@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { CategoriesDropdown } from "./categories-dropdown";
-import type { CategoryNode } from "@/lib/category-tree";
+import type { CategoryMenuData } from "@/server/dal/category-menu";
 
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/",
@@ -26,106 +26,125 @@ vi.mock("@/i18n/navigation", () => ({
 
 vi.mock("next-intl", () => ({
   useLocale: () => "fa",
-  useTranslations: () => (key: string, values?: Record<string, unknown>) =>
-    values && typeof values.category === "string"
-      ? `${key}:${values.category}`
-      : key,
+  useTranslations: () => (key: string, values?: Record<string, unknown>) => {
+    if (typeof values?.category === "string") return `${key}:${values.category}`;
+    if (values?.percent !== undefined) return `${key}:${values.percent}`;
+    return key;
+  },
 }));
 
-const tree: CategoryNode[] = [
-  {
-    id: "cat-footwear",
-    slug: "footwear",
-    name: "Footwear",
-    name_fa: "کفش",
-    parent_id: null,
-    description: "Shoes for every day.",
-    description_fa: "کفش روزمره.",
-    children: [
-      {
-        id: "cat-sneakers",
-        slug: "sneakers",
-        name: "Sneakers",
-        name_fa: "اسنیکر",
-        parent_id: "cat-footwear",
-        description: null,
-        description_fa: null,
-        children: [],
-      },
-    ],
-  },
-  {
-    id: "cat-audio",
-    slug: "audio",
-    name: "Audio",
-    name_fa: "صدا",
-    parent_id: null,
-    description: "Headphones and speakers.",
-    description_fa: "هدفون و اسپیکر.",
-    children: [],
-  },
-];
+const product = {
+  id: "product-runner",
+  slug: "runner",
+  categoryId: "cat-sneakers",
+  name: "Runner",
+  nameFa: "کفش دونده",
+  imageUrl: "/promo/runner.png",
+  price: 80,
+  compareAtPrice: 100,
+};
+
+const data: CategoryMenuData = {
+  status: "ok",
+  categories: [
+    {
+      id: "cat-footwear",
+      slug: "footwear",
+      name: "Footwear",
+      nameFa: "کفش",
+      imageUrl: "/promo/footwear.png",
+      children: [
+        {
+          id: "cat-sneakers",
+          slug: "sneakers",
+          name: "Sneakers",
+          nameFa: "اسنیکر",
+          products: [product],
+        },
+      ],
+    },
+    {
+      id: "cat-audio",
+      slug: "audio",
+      name: "Audio",
+      nameFa: "صدا",
+      imageUrl: null,
+      children: [],
+    },
+  ],
+  topDeal: product,
+};
 
 function openMenu() {
   fireEvent.click(screen.getByRole("button", { name: "categories" }));
 }
 
 describe("CategoriesDropdown", () => {
-  it("با کلیک باز می‌شود و دسته‌ها، زیردسته و توضیح دسته‌ی اول را نشان می‌دهد", () => {
-    const { container } = render(<CategoriesDropdown tree={tree} />);
+  it("با کلیک باز میشود و سه ستون را با محتوای دسته اکتیو نشان میدهد", () => {
+    const { container } = render(<CategoriesDropdown data={data} />);
 
     expect(screen.queryByText("categoriesHeading")).not.toBeInTheDocument();
 
     openMenu();
 
     expect(screen.getByText("categoriesHeading")).toBeInTheDocument();
+    expect(screen.getByText("viewAllShort")).toBeInTheDocument();
     expect(screen.getAllByText("کفش").length).toBeGreaterThan(0);
-    expect(screen.getByText("صدا")).toBeInTheDocument();
+    expect(screen.getAllByText("صدا").length).toBeGreaterThan(0);
     expect(screen.getByText("اسنیکر")).toBeInTheDocument();
-    expect(screen.getByText("کفش روزمره.")).toBeInTheDocument();
-    expect(screen.getByText("viewCategoryProducts:کفش")).toBeInTheDocument();
+    // محصول هم در ستون وسط و هم بهعنوان بهترین تخفیف در ستون سوم میآید
+    expect(screen.getAllByText("کفش دونده")).toHaveLength(2);
+    expect(screen.getByText("dealDiscount:20")).toBeInTheDocument();
+    expect(screen.getByText("hotDeal")).toBeInTheDocument();
+    expect(screen.getByText("viewProduct")).toBeInTheDocument();
+    expect(container.querySelector('[data-active-category-image]')).toBeTruthy();
+    expect(container.querySelector('[data-category-promo-bg]')).toBeTruthy();
+    expect(container.querySelector('[data-promo-product]')).toBeTruthy();
 
-    // آیکون پیش‌فرض برای دسته‌هایی که سرور آیکون ندارند
-    expect(container.querySelectorAll('svg[data-icon="category-fallback"]')).toHaveLength(2);
+    // آیکون پیشفرض فقط برای دستهای که عکس ندارند
+    expect(container.querySelectorAll('svg[data-icon="category-fallback"]')).toHaveLength(1);
   });
 
-  it("لینک‌های واقعی به صفحه‌ی هر دسته می‌سازد", () => {
-    render(<CategoriesDropdown tree={tree} />);
+  it("دسته اکتیو را با پسزمینه و رنگ primary مشخص میکند", () => {
+    render(<CategoriesDropdown data={data} />);
+    openMenu();
+
+    const activeLink = screen.getByRole("link", { name: "کفش" });
+    expect(activeLink.className).toContain("bg-primary-soft");
+    expect(activeLink.className).toContain("text-primary-text");
+  });
+
+  it("لینک All به /category و لینکهای واقعی به دسته و محصول میسازد", () => {
+    render(<CategoriesDropdown data={data} />);
     openMenu();
 
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
 
+    expect(hrefs).toContain("/category");
     expect(hrefs).toContain("/category/footwear");
     expect(hrefs).toContain("/category/audio");
     expect(hrefs).toContain("/category/sneakers");
-    expect(hrefs).toContain("/shop");
+    expect(hrefs).toContain("/product/runner");
   });
 
-  it("با هاور روی دسته‌ی دیگر، ستون زیردسته عوض می‌شود", () => {
-    render(<CategoriesDropdown tree={tree} />);
+  it("با هاور یا فوکوس روی دسته دیگر، ستون وسط عوض میشود", () => {
+    render(<CategoriesDropdown data={data} />);
     openMenu();
 
     expect(screen.getByText("اسنیکر")).toBeInTheDocument();
 
-    fireEvent.mouseOver(screen.getByRole("link", { name: "صدا" }));
+    fireEvent.mouseOver(screen.getAllByText("صدا")[0]);
 
     expect(screen.queryByText("اسنیکر")).not.toBeInTheDocument();
-    expect(screen.getByText("هدفون و اسپیکر.")).toBeInTheDocument();
     expect(screen.getByText("noSubcategories")).toBeInTheDocument();
-    expect(screen.getByText("viewCategoryProducts:صدا")).toBeInTheDocument();
+
+    fireEvent.focus(screen.getAllByText("کفش")[0]);
+
+    expect(screen.getByText("اسنیکر")).toBeInTheDocument();
   });
 
-  it("با فوکوس روی دسته هم ستون زیردسته عوض می‌شود", () => {
-    render(<CategoriesDropdown tree={tree} />);
-    openMenu();
-
-    fireEvent.focus(screen.getByRole("link", { name: "صدا" }));
-
-    expect(screen.getByText("هدفون و اسپیکر.")).toBeInTheDocument();
-  });
-
-  it("Escape پنل را می‌بندد و فوکوس را به دکمه برمی‌گرداند", () => {
-    render(<CategoriesDropdown tree={tree} />);
+  it("Escape پنل را میبندد و فوکوس را به دکمه برمیگرداند", () => {
+    render(<CategoriesDropdown data={data} />);
     openMenu();
 
     const trigger = screen.getByRole("button", { name: "categories" });
@@ -138,30 +157,28 @@ describe("CategoriesDropdown", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("کلیک بیرون پنل را می‌بندد", () => {
-    render(<CategoriesDropdown tree={tree} />);
+  it("کلیک بیرون و کلیک لینک داخلی پنل را میبندند", () => {
+    render(<CategoriesDropdown data={data} />);
     openMenu();
 
     fireEvent.mouseDown(document.body);
 
     expect(screen.queryByText("categoriesHeading")).not.toBeInTheDocument();
-  });
 
-  it("کلیک روی لینک داخلی پنل را می‌بندد", () => {
-    render(<CategoriesDropdown tree={tree} />);
     openMenu();
-
     fireEvent.click(screen.getByRole("link", { name: "viewAllShort" }));
 
     expect(screen.queryByText("categoriesHeading")).not.toBeInTheDocument();
   });
 
-  it("وقتی دسته‌ای از سرور نیامده باشد پیام جایگزین نشان می‌دهد", () => {
-    render(<CategoriesDropdown tree={[]} />);
+  it("وقتی دستهای از سرور نیامده باشد پیام جایگزین نشان میدهد", () => {
+    render(
+      <CategoriesDropdown data={{ status: "ok", categories: [], topDeal: null }} />,
+    );
     openMenu();
 
-    expect(screen.getByText("categoriesUnavailable")).toBeInTheDocument();
+    expect(screen.getAllByText("categoriesUnavailable").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "viewAllShort" })).toBeInTheDocument();
-    expect(screen.queryByText(/viewCategoryProducts/)).not.toBeInTheDocument();
+    expect(screen.queryByText("dealDiscount:20")).not.toBeInTheDocument();
   });
 });

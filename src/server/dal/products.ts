@@ -277,11 +277,6 @@ function isRecentlyPublished(publishedAt: string | null | undefined): boolean {
 /**
  * هیچ عدد موجودیای از دیتابیس خوانده نمیشود؛ فقط پرچم in_stock از نمای عمومی.
  */
-interface AvailabilityLookup {
-  status: "ok" | "error";
-  inStockIds: Set<string>;
-}
-
 const listingRowSchema = z.object({
   product_id: z.string().min(1),
   in_stock: z.boolean(),
@@ -289,11 +284,11 @@ const listingRowSchema = z.object({
 
 /**
  * پرچم موجودی محصولات همان صفحه را از نمای product_listing میخواند.
- * خطای خواندن → status=error تا فراخواننده محصول را ناموجود بداند (نه موجود فرض کند).
+ * خطای خواندن پرتاب میشود تا نه بهعنوان «ناموجود» کش شود و نه موجود فرض شود.
  */
-async function fetchAvailability(productIds: string[]): Promise<AvailabilityLookup> {
+async function fetchAvailability(productIds: string[]): Promise<Set<string>> {
   const ids = [...new Set(productIds.filter((id) => z.string().uuid().safeParse(id).success))];
-  if (ids.length === 0) return { status: "ok", inStockIds: new Set() };
+  if (ids.length === 0) return new Set();
 
   const { data, error } = await getPublicSupabaseClient()
     .from(PRODUCT_LISTING_VIEW)
@@ -302,19 +297,16 @@ async function fetchAvailability(productIds: string[]): Promise<AvailabilityLook
 
   if (error) {
     console.error("[dal/products] Failed to read product_listing:", error.message);
-    return { status: "error", inStockIds: new Set() };
+    throw new Error("Failed to read product_listing");
   }
 
   const parsed = z.array(listingRowSchema).safeParse(data ?? []);
   if (!parsed.success) {
     console.error("[dal/products] Unexpected product_listing shape:", parsed.error.message);
-    return { status: "error", inStockIds: new Set() };
+    throw new Error("Unexpected product_listing shape");
   }
 
-  return {
-    status: "ok",
-    inStockIds: new Set(parsed.data.filter((row) => row.in_stock).map((row) => row.product_id)),
-  };
+  return new Set(parsed.data.filter((row) => row.in_stock).map((row) => row.product_id));
 }
 
 /**
@@ -333,13 +325,13 @@ function toDisplayPrice(priceCents: number | null): number {
  * ردیف خام → قرارداد ProductSummary.
  * محصولی که هیچ ترجمه‌ای با نام ندارد قابل نمایش نیست و null برمی‌گردد.
  */
-function mapSummary(row: ProductRow, availability: AvailabilityLookup): ProductSummary | null {
+function mapSummary(row: ProductRow, inStockIds: Set<string>): ProductSummary | null {
   const en = findTranslation(row, "en");
   const fa = findTranslation(row, "fa");
   const name = en?.name ?? fa?.name;
   if (!name) return null;
 
-  const inStock = availability.status === "ok" && availability.inStockIds.has(row.id);
+  const inStock = inStockIds.has(row.id);
   const variant = pickVariant(row.product_variants);
   const priceCents = variant?.price_cents ?? null;
   const compareCents = variant?.compare_at_cents ?? null;
@@ -374,10 +366,10 @@ function brandNames(row: ProductRow): { brand: string | null; brandFa: string | 
  * نگاشت میکند. پرچم موجودی محصولات همان صفحه با یک کوئری از product_listing میآید.
  */
 async function mapRowsToSummaries(rows: ProductRow[]): Promise<ProductSummary[]> {
-  const availability = await fetchAvailability(rows.map((row) => row.id));
+  const inStockIds = await fetchAvailability(rows.map((row) => row.id));
 
   return rows.flatMap((row) => {
-    const summary = mapSummary(row, availability);
+    const summary = mapSummary(row, inStockIds);
     return summary ? [summary] : [];
   });
 }
@@ -510,8 +502,14 @@ export async function getProductBySlug(slugInput: string): Promise<{
   const name = en?.name ?? fa?.name;
   if (!name) return { product: null, status: "ok" };
 
-  const availability = await fetchAvailability([row.id]);
-  const inStock = availability.status === "ok" && availability.inStockIds.has(row.id);
+  let inStockIds: Set<string>;
+  try {
+    inStockIds = await fetchAvailability([row.id]);
+  } catch (error) {
+    console.error("[dal/products] Failed to load product availability:", error);
+    return { product: null, status: "error" };
+  }
+  const inStock = inStockIds.has(row.id);
   const { brand, brandFa } = brandNames(row);
 
   return {
@@ -627,13 +625,15 @@ async function queryProductsByPrice({
     return row ? [row] : [];
   });
 
-  return {
-    products: await mapRowsToSummaries(pageRows),
-    total,
-    page: safePage,
-    pageSize,
-    status: "ok",
-  };
+  let products: ProductSummary[];
+  try {
+    products = await mapRowsToSummaries(pageRows);
+  } catch (error) {
+    console.error("[dal/products] Failed to map products:", error);
+    return { products: [], total, page: safePage, pageSize, status: "error" };
+  }
+
+  return { products, total, page: safePage, pageSize, status: "ok" };
 }
 
 async function queryProducts({
@@ -717,8 +717,16 @@ async function queryProducts({
     return { products: [], total: 0, page, pageSize, status: "error" };
   }
 
+  let products: ProductSummary[];
+  try {
+    products = await mapRowsToSummaries(parsed.data);
+  } catch (error) {
+    console.error("[dal/products] Failed to map products:", error);
+    return { products: [], total: 0, page, pageSize, status: "error" };
+  }
+
   return {
-    products: await mapRowsToSummaries(parsed.data),
+    products,
     total: count ?? parsed.data.length,
     page: result.page,
     pageSize,
@@ -771,7 +779,13 @@ export async function getProductsByIds(idsInput: unknown): Promise<{
     return { products: [], status: "error" };
   }
 
-  const summaries = await mapRowsToSummaries(parsed.data);
+  let summaries: ProductSummary[];
+  try {
+    summaries = await mapRowsToSummaries(parsed.data);
+  } catch (error) {
+    console.error("[dal/products] Failed to map products by ids:", error);
+    return { products: [], status: "error" };
+  }
   const byId = new Map(summaries.map((product) => [product.id, product]));
   const products = ids.flatMap((id) => {
     const product = byId.get(id);
@@ -805,17 +819,26 @@ export async function listProducts(input: {
  */
 const DEALS_CANDIDATE_LIMIT = 60;
 
-export async function listDealProducts({
-  limit = 8,
-}: { limit?: number } = {}): Promise<{
-  products: ProductSummary[];
-  status: "ok" | "error";
-}> {
+/** سقف محصولاتی که برای مگا منوی هدر خوانده میشوند (نام/قیمت/عکس لازم است) */
+const MENU_PRODUCT_LIMIT = 500;
+
+export interface MenuProduct {
+  id: string;
+  slug: string;
+  categoryId: string | null;
+  name: string;
+  nameFa: string | null;
+  /** تصویر اصلی محصول برای بنر مگا منو */
+  imageUrl: string | null;
+  price: number;
+  compareAtPrice: number | null;
+}
+
+/** فقط محصولات موفق کش میشوند؛ خطا پرتاب میشود تا کش نشود. */
+async function loadDealProducts(limit: number): Promise<ProductSummary[]> {
   "use cache";
   cacheTag("products");
   cacheLife("minutes");
-
-  const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 12);
 
   const { data, error } = await getPublicSupabaseClient()
     .from(PRODUCTS_TABLE)
@@ -830,23 +853,115 @@ export async function listDealProducts({
 
   if (error) {
     console.error("[dal/products] Failed to query deal products:", error.message);
-    return { products: [], status: "error" };
+    throw new Error("Failed to query deal products");
   }
 
   const parsed = z.array(productRowSchema).safeParse(data ?? []);
   if (!parsed.success) {
     console.error("[dal/products] Unexpected deal product shape:", parsed.error.message);
-    return { products: [], status: "error" };
+    throw new Error("Unexpected deal product shape");
   }
 
-  const products = (await mapRowsToSummaries(parsed.data))
+  return (await mapRowsToSummaries(parsed.data))
     .filter((product) => product.compareAtPrice != null)
     .sort(
       (a, b) =>
         discountPercent(b.compareAtPrice ?? b.price, b.price) -
         discountPercent(a.compareAtPrice ?? a.price, a.price),
     )
-    .slice(0, safeLimit);
+    .slice(0, limit);
+}
+
+export async function listDealProducts({
+  limit = 8,
+}: { limit?: number } = {}): Promise<{
+  products: ProductSummary[];
+  status: "ok" | "error";
+}> {
+  const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 12);
+  try {
+    return { products: await loadDealProducts(safeLimit), status: "ok" };
+  } catch {
+    return { products: [], status: "error" };
+  }
+}
+
+/**
+ * دادهٔ سبک مگا منو: نام/اسلاگ/قیمت محصولات منتشرشده بههمراه دستهشان.
+ *
+ * برخلاف لیست کاتالوگ، فقط فیلدهای لازم برای نمایش خوانده میشود تا پنل هدر
+ * سبک بماند. قیمت و compare_at هر دو از همان واریانت نمایشی میآیند.
+ * کش این داده در لایهٔ منو انجام میشود تا خطای دیتابیس کش نشود.
+ */
+export async function listMenuProducts(): Promise<{
+  products: MenuProduct[];
+  status: "ok" | "error";
+}> {
+  const menuRowSchema = z.object({
+    id: z.string().min(1),
+    slug: z.string().nullish(),
+    category_id: z.string().nullish(),
+    product_translations: z.array(translationRowSchema).nullish(),
+    product_images: z.array(imageRowSchema).nullish(),
+    product_variants: z.array(variantRowSchema).nullish(),
+  });
+
+  const columns = [
+    "id",
+    "slug",
+    "category_id",
+    "product_translations(locale,name)",
+    "product_images(image_path,is_primary,sort_order)",
+    "product_variants!inner(id,price_cents,compare_at_cents,sort_order)",
+  ].join(",");
+
+  const { data, error } = await getPublicSupabaseClient()
+    .from(PRODUCTS_TABLE)
+    .select(columns)
+    .eq("status", PUBLISHED_STATUS)
+    .eq("product_variants.is_active", true)
+    .order("published_at", { ascending: false, nullsFirst: false })
+    .limit(MENU_PRODUCT_LIMIT);
+
+  if (error) {
+    console.error("[dal/products] Failed to query menu products:", error.message);
+    return { products: [], status: "error" };
+  }
+
+  const parsed = z.array(menuRowSchema).safeParse(data ?? []);
+  if (!parsed.success) {
+    console.error("[dal/products] Unexpected menu product shape:", parsed.error.message);
+    return { products: [], status: "error" };
+  }
+
+  const products = parsed.data.flatMap((row) => {
+    const en = row.product_translations?.find((item) => item.locale === "en");
+    const fa = row.product_translations?.find((item) => item.locale === "fa");
+    const name = en?.name?.trim() || fa?.name?.trim();
+    const slug = row.slug?.trim();
+    if (!name || !slug) return [];
+
+    const variant = pickVariant(row.product_variants);
+    const priceCents = variant?.price_cents;
+    if (priceCents == null) return [];
+
+    const compareCents = variant?.compare_at_cents;
+    return [
+      {
+        id: row.id,
+        slug,
+        categoryId: row.category_id ?? null,
+        name,
+        nameFa: fa?.name?.trim() ?? null,
+        imageUrl: pickPrimaryImage(row.product_images)?.url ?? null,
+        price: toDisplayPrice(priceCents),
+        compareAtPrice:
+          compareCents != null && compareCents > priceCents
+            ? toDisplayPrice(compareCents)
+            : null,
+      },
+    ];
+  });
 
   return { products, status: "ok" };
 }
@@ -855,30 +970,27 @@ export async function listDealProducts({
  * محصولات یک دسته برای بخش «محصولات منتخب» صفحه اصلی.
  * فقط محصولات منتشرشده با حداقل یک واریانت فعال برمی‌گرداند.
  */
-export async function listProductsByCategory({
-  categoryId,
-  limit = 10,
-}: {
-  categoryId: string;
-  limit?: number;
-}): Promise<{ products: ProductSummary[]; status: "ok" | "error" }> {
+/** فقط نتیجهٔ موفق کش میشود؛ هر خطای کوئری پرتاب میشود. */
+async function loadProductsByCategory(
+  categoryId: string,
+  limit: number,
+): Promise<ProductSummary[]> {
   "use cache";
   cacheTag("products");
   cacheTag("categories");
   cacheLife("minutes");
 
-  const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 20);
-  const safeCategoryId = z.string().uuid().safeParse(categoryId);
-  if (!safeCategoryId.success) {
-    return { products: [], status: "ok" };
-  }
-
-  const { data: categoryRows } = await getPublicSupabaseClient()
+  const { data: categoryRows, error: categoryError } = await getPublicSupabaseClient()
     .from("categories")
     .select("id,parent_id")
     .eq("is_active", true);
 
-  const categoryIds = new Set<string>([safeCategoryId.data]);
+  if (categoryError) {
+    console.error("[dal/products] Failed to query category tree:", categoryError.message);
+    throw new Error("Failed to query category tree");
+  }
+
+  const categoryIds = new Set<string>([categoryId]);
   const allRows = (categoryRows ?? []) as Array<{ id: string; parent_id: string | null }>;
   let changed = true;
   while (changed) {
@@ -900,20 +1012,43 @@ export async function listProductsByCategory({
     .order("published_at", { ascending: false, nullsFirst: false })
     .order("sort_order", { referencedTable: "product_images", ascending: true })
     .order("sort_order", { referencedTable: "product_variants", ascending: true })
-    .limit(safeLimit);
+    .limit(limit);
 
   if (error) {
     console.error("[dal/products] Failed to query category products:", error.message);
-    return { products: [], status: "error" };
+    throw new Error("Failed to query category products");
   }
 
   const parsed = z.array(productRowSchema).safeParse(data ?? []);
   if (!parsed.success) {
     console.error("[dal/products] Unexpected category product shape:", parsed.error.message);
-    return { products: [], status: "error" };
+    throw new Error("Unexpected category product shape");
   }
 
-  return { products: await mapRowsToSummaries(parsed.data), status: "ok" };
+  return await mapRowsToSummaries(parsed.data);
+}
+
+export async function listProductsByCategory({
+  categoryId,
+  limit = 10,
+}: {
+  categoryId: string;
+  limit?: number;
+}): Promise<{ products: ProductSummary[]; status: "ok" | "error" }> {
+  const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 20);
+  const safeCategoryId = z.string().uuid().safeParse(categoryId);
+  if (!safeCategoryId.success) {
+    return { products: [], status: "ok" };
+  }
+
+  try {
+    return {
+      products: await loadProductsByCategory(safeCategoryId.data, safeLimit),
+      status: "ok",
+    };
+  } catch {
+    return { products: [], status: "error" };
+  }
 }
 
 /**
@@ -978,14 +1113,11 @@ export async function listBestSellerProducts({
 /**
  * جدیدترین محصولات برای صفحه اصلی.
  */
-export async function listNewArrivalProducts({
-  limit = 10,
-}: { limit?: number } = {}): Promise<{ products: ProductSummary[]; status: "ok" | "error" }> {
+/** همان الگوی پرفروشها: خطا پرتاب میشود و کش نمیشود. */
+async function loadNewArrivalProducts(limit: number): Promise<ProductSummary[]> {
   "use cache";
   cacheTag("products");
   cacheLife("minutes");
-
-  const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 20);
 
   const { data, error } = await getPublicSupabaseClient()
     .from(PRODUCTS_TABLE)
@@ -995,18 +1127,29 @@ export async function listNewArrivalProducts({
     .order("published_at", { ascending: false, nullsFirst: false })
     .order("sort_order", { referencedTable: "product_images", ascending: true })
     .order("sort_order", { referencedTable: "product_variants", ascending: true })
-    .limit(safeLimit);
+    .limit(limit);
 
   if (error) {
     console.error("[dal/products] Failed to query new arrival products:", error.message);
-    return { products: [], status: "error" };
+    throw new Error("Failed to query new arrival products");
   }
 
   const parsed = z.array(productRowSchema).safeParse(data ?? []);
   if (!parsed.success) {
     console.error("[dal/products] Unexpected new arrival product shape:", parsed.error.message);
-    return { products: [], status: "error" };
+    throw new Error("Unexpected new arrival product shape");
   }
 
-  return { products: await mapRowsToSummaries(parsed.data), status: "ok" };
+  return await mapRowsToSummaries(parsed.data);
+}
+
+export async function listNewArrivalProducts({
+  limit = 10,
+}: { limit?: number } = {}): Promise<{ products: ProductSummary[]; status: "ok" | "error" }> {
+  const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 20);
+  try {
+    return { products: await loadNewArrivalProducts(safeLimit), status: "ok" };
+  } catch {
+    return { products: [], status: "error" };
+  }
 }

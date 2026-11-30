@@ -110,18 +110,24 @@ async function fetchActiveCategoryRows(
   }
 }
 
-async function loadCategoryTree(): Promise<CategoryNode[] | null> {
+async function loadCategoryTree(): Promise<CategoryNode[]> {
   "use cache";
   cacheTag("categories");
   cacheLife("hours");
 
   const rows = await fetchActiveCategoryRows();
-  return rows ? buildCategoryTree(rows) : null;
+  // پرتاب خطا بیرون از کش انجام میشود تا نتیجهٔ شکستخورده کش نشود.
+  if (!rows) throw new Error("Failed to load category tree");
+  return buildCategoryTree(rows);
 }
 
 /** منو/header حتی در خطا هم قابل رندر میماند (دسته خالی) */
 export async function getCategoryTree(): Promise<CategoryNode[]> {
-  return (await loadCategoryTree()) ?? [];
+  try {
+    return await loadCategoryTree();
+  } catch {
+    return [];
+  }
 }
 
 /** صفحههایی که ناوبری برایشان حیاتی است، خطا را تشخیص میدهند */
@@ -129,8 +135,11 @@ export async function getCategoryTreeResult(): Promise<{
   tree: CategoryNode[];
   status: "ok" | "error";
 }> {
-  const tree = await loadCategoryTree();
-  return tree ? { tree, status: "ok" } : { tree: [], status: "error" };
+  try {
+    return { tree: await loadCategoryTree(), status: "ok" };
+  } catch {
+    return { tree: [], status: "error" };
+  }
 }
 
 /** اسلایدر صفحهٔ اصلی؛ برخلاف منو، خطای آن نباید پنهان شود */
@@ -138,8 +147,11 @@ export async function getHomeCategoriesResult(): Promise<{
   categories: HomeCategory[];
   status: "ok" | "error";
 }> {
-  const categories = await loadHomeCategories();
-  return categories ? { categories, status: "ok" } : { categories: [], status: "error" };
+  try {
+    return { categories: await loadHomeCategories(), status: "ok" };
+  } catch {
+    return { categories: [], status: "error" };
+  }
 }
 
 /** آیتم اسلایدر صفحهٔ اصلی — فقط دستههایی که عکس دارند */
@@ -155,15 +167,15 @@ export interface HomeCategory {
  * دستههای دارای تصویر را برای اسلایدر صفحهٔ اصلی میخواند.
  * - دستههای بدون `image_path` حذف میشوند (پس فقط دستههای اصلی عکسدار میمانند)
  * - عمر کش کوتاهتر از منو است تا عکسهای تازهآپلودشده زودتر دیده شوند
- * - خواندن دیتابیس شکست بخورد → null تا getHomeCategoriesResult آن را به خطا تبدیل کند
+ * - خواندن دیتابیس شکست بخورد → خطا پرتاب میشود تا کش نشود
  */
-async function loadHomeCategories(): Promise<HomeCategory[] | null> {
+async function loadHomeCategories(): Promise<HomeCategory[]> {
   "use cache";
   cacheTag("categories");
   cacheLife("minutes");
 
   const rows = await fetchActiveCategoryRows();
-  if (!rows) return null;
+  if (!rows) throw new Error("Failed to load home categories");
 
   return rows.flatMap((row) => {
     // فقط سر‌دسته‌ها (بدون والد) در اسلایدر صفحهٔ اصلی نمایش داده میشوند
@@ -199,24 +211,33 @@ const categorySlugSchema = z.string().trim().min(1).max(120).regex(/^[a-z0-9-]+$
  * با همان تگ «categories» کش می‌شود تا با درخت منو هم‌زمان تازه شود.
  * ورودی به‌صورت پارامتر به کوئری می‌رود (بدون SQL خام).
  */
-export async function getCategoryBySlug(
-  slugInput: string,
-): Promise<CategoryDetailResult> {
+/** فقط نتیجهٔ موفق/ناموجود کش میشود؛ خطای دیتابیس پرتاب میشود. */
+async function loadCategoryBySlug(slug: string): Promise<CategoryDetailResult> {
   "use cache";
   cacheTag("categories");
   cacheLife("hours");
 
-  const slug = categorySlugSchema.safeParse(slugInput);
-  if (!slug.success) return { category: null, children: [], status: "ok" };
-
-  const rows = await fetchActiveCategoryRows({ slug: `eq.${slug.data}`, limit: "1" });
-  if (!rows) return { category: null, children: [], status: "error" };
+  const rows = await fetchActiveCategoryRows({ slug: `eq.${slug}`, limit: "1" });
+  if (!rows) throw new Error("Failed to load category by slug");
 
   const category = rows[0];
   if (!category) return { category: null, children: [], status: "ok" };
 
   const children = await fetchActiveCategoryRows({ parent_id: `eq.${category.id}` });
-  if (!children) return { category: null, children: [], status: "error" };
+  if (!children) throw new Error("Failed to load category children");
 
   return { category, children, status: "ok" };
+}
+
+export async function getCategoryBySlug(
+  slugInput: string,
+): Promise<CategoryDetailResult> {
+  const slug = categorySlugSchema.safeParse(slugInput);
+  if (!slug.success) return { category: null, children: [], status: "ok" };
+
+  try {
+    return await loadCategoryBySlug(slug.data);
+  } catch {
+    return { category: null, children: [], status: "error" };
+  }
 }

@@ -28,7 +28,7 @@ export interface CategorySlide {
  * موبایل ≥ ۳، xs ≥ ۴، sm ≥ ۵، md ≥ ۶، lg ≥ ۷ و xl ≥ ۸ آیتم.
  * فاصلهٔ میان آیتمها هم در محاسبهٔ basis لحاظ شده است.
  */
-const slideBasis = "shrink-0 grow-0 basis-[30%] xs:basis-[22%] sm:basis-[17%] md:basis-[14%] lg:basis-[12.5%] xl:basis-[11%]";
+const slideBasis = "shrink-0 grow-0 basis-[35%] xs:basis-[22%] sm:basis-[17%] md:basis-[14%] lg:basis-[12.5%] xl:basis-[11%]";
 
 const imageSizes = "(max-width: 480px) 30vw, (max-width: 640px) 22vw, (max-width: 768px) 17vw, (max-width: 1024px) 14vw, (max-width: 1280px) 12.5vw, 11vw";
 
@@ -70,34 +70,21 @@ export function CategorySlider({ categories, dir }: { categories: CategorySlide[
 
   return (
     <section dir={dir} role="region" aria-roledescription="carousel" aria-label={t("carouselLabel")} aria-describedby={hintId} className="mx-auto max-w-[90rem] select-none px-3 py-6 xs:px-4 sm:px-6 sm:py-8">
-      <SectionHeader
-        title={t("title")}
-        subtitle={t("subtitle")}
-        viewAll={{ href: "/category", label: t("viewAll") }}
-      />
+      <SectionHeader title={t("title")} subtitle={t("subtitle")} viewAll={{ href: "/category", label: t("viewAll") }} />
       <p id={hintId} className="sr-only">
         {t("keyboardHint")}
       </p>
 
       <div ref={viewportRef} tabIndex={0} onKeyDown={handleKeyDown} className={`overflow-hidden rounded-xl ${focusRing}`}>
-        <div className="flex touch-pan-y gap-3 sm:gap-4">
+        <div className="flex touch-pan-y gap-3 sm:gap-4 py-2">
           {categories.map((category, index) => (
             <div key={category.id} role="group" aria-roledescription="slide" aria-label={t("slideLabel", { index: index + 1, total })} className={slideBasis}>
-              <Link href={categoryHref(category.slug)} className={`group block rounded-xl ${focusRing}`}>
-                <div className="overflow-hidden rounded-xl bg-surface-secondary">
+              <Link href={categoryHref(category.slug)} className={`group block rounded-2xl shadow1  overflow-hidden ${focusRing}`}>
+                <div className="  bg-surface-secondary ">
                   <div className="relative aspect-[5/4] w-full">
-                    <Image
-                      src={category.imageUrl}
-                      alt={category.name}
-                      fill
-                      sizes={imageSizes}
-                      className="object-contain p-2.5 transition-transform duration-300 group-hover:scale-105 sm:p-3"
-                      draggable={false}
-                    />
+                    <Image src={category.imageUrl} alt={category.name} fill sizes={imageSizes} className="object-contain p-2.5 transition-transform duration-300 group-hover:scale-105 sm:p-3" draggable={false} />
                   </div>
-                  <p className="line-clamp-2 h-10 px-2 pb-2 text-center text-[11px] font-semibold leading-5 text-foreground sm:h-10 sm:text-xs">
-                    {category.name}
-                  </p>
+                  <p className="line-clamp-2 h-10 px-2 pb-2 text-center text-[11px] font-semibold leading-5 text-foreground sm:h-10 sm:text-xs">{category.name}</p>
                 </div>
               </Link>
             </div>

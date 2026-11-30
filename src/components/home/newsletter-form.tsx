@@ -59,7 +59,7 @@ export function NewsletterForm({ locale }: { locale: string }) {
 
   if (status === "success") {
     return (
-      <div role="status" className="flex w-full items-center gap-2 rounded-xl bg-success-bg px-4 py-3 text-sm font-medium text-success-text ring-1 ring-border lg:max-w-md me-auto">
+      <div role="status" className="flex w-full items-center gap-2 rounded-xl bg-success-bg px-4 py-3 text-sm font-medium text-success-text ring-1 ring-border lg:max-w-md">
         <CheckCircle className="h-5 w-5 shrink-0" weight="fill" aria-hidden />
         <span>{t("success")}</span>
       </div>
@@ -69,13 +69,13 @@ export function NewsletterForm({ locale }: { locale: string }) {
   const error = status === "invalid" ? t("invalid") : status === "error" ? t("error") : null;
 
   return (
-    <form onSubmit={handleSubmit} className="w-full lg:max-w-md me-auto" noValidate>
-      <div className="flex items-center rounded-2xl bg-surface/70 ring-1 ring-primary/30">
+    <form onSubmit={handleSubmit} className="w-full lg:max-w-md rounded-2xl " noValidate>
+      <div className="flex items-center rounded-2xl bg-surface/70 ring-1 ring-primary/30 focus-within:ring-primary">
         <label htmlFor="newsletter-email" className="sr-only">
           {t("emailLabel")}
         </label>
-        <input id="newsletter-email" name="email" type="email" inputMode="email" autoComplete="email" required placeholder={t("placeholder")} aria-invalid={status === "invalid" || undefined} aria-describedby={error ? "newsletter-error" : undefined} disabled={status === "sending"} className="min-w-0 flex-1 rounded-2xl bg-transparent px-2 py-2.5 text-sm text-foreground placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-70" />
-        <button type="submit" disabled={status === "sending"} className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl bg-primary px-2 xs:px-4 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-70">
+        <input id="newsletter-email" name="email" type="email" inputMode="email" autoComplete="email" required placeholder={t("placeholder")} aria-invalid={status === "invalid" || undefined} aria-describedby={error ? "newsletter-error" : undefined} disabled={status === "sending"} className="min-w-0 flex-1 rounded-2xl bg-transparent px-2 py-2.5 text-sm text-foreground placeholder:text-text-muted focus-visible:border-0 focus-visible:outline-0 disabled:opacity-70" />
+        <button type="submit" disabled={status === "sending"} className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl bg-primary px-2 xs:px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-70">
           {t("submit")}
           {status === "sending" ? <CircleNotch className="h-4 w-4 animate-spin" aria-hidden /> : <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" weight="bold" aria-hidden />}
         </button>

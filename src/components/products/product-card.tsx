@@ -53,7 +53,7 @@ export function ProductCard({ product, locale, sizes, forceNewBadge = false }: P
   const reviewCount = 128;
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-xl bg-surface-secondary select-none  shadow-[0_2px_8px_-2px_rgba(15,23,42,0.08),0_8px_20px_-12px_rgba(15,23,42,0.12)] ring-1 ring-border transition-shadow duration-200 hover:shadow-[0_8px_24px_-10px_rgba(15,23,42,0.18)] dark:shadow-[0_2px_10px_-2px_rgba(0,0,0,0.45)]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl bg-surface select-none transition-shadow duration-200 shadow1">
       <div className="relative shrink-0 overflow-hidden bg-transparent aspect-[4/3]">
         {!forceNewBadge && discount > 0 && (
           <span title={t("discountLabel", { percent: discount })} className="absolute start-2 top-2 z-20 rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-extrabold leading-4 text-white shadow-sm">
