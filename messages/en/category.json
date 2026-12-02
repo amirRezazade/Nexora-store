@@ -3,6 +3,32 @@
     "breadcrumb": "Breadcrumb",
     "home": "Home",
     "categories": "Categories",
+    "hero": {
+      "title": "Explore All Categories",
+      "subtitle": "Discover the latest technology across all categories",
+      "count": "{count} categories"
+    },
+    "search": {
+      "title": "Search categories",
+      "label": "Search categories",
+      "placeholder": "Search categories...",
+      "clear": "Clear search",
+      "resultCount": "{count, plural, one {# category} other {# categories}} found for \"{query}\"",
+      "noResultsTitle": "No categories found",
+      "noResultsHint": "No category matches \"{query}\". Try a different word."
+    },
+    "featured": {
+      "title": "Featured Categories",
+      "subtitle": "Subcategories with the most products"
+    },
+    "cards": {
+      "title": "Browse All Categories",
+      "subtitle": "Open a category to see its subcategories and product counts",
+      "productCount": "{count, plural, one {# product} other {# products}}"
+    },
+    "loading": {
+      "title": "Loading categories\u2026"
+    },
     "subcategoriesTitle": "Subcategories",
     "productsPlaceholderTitle": "Products for this category are coming soon",
     "productsPlaceholderHint": "Products and filters for this category will appear here in the next step.",

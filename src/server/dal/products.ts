@@ -1051,6 +1051,76 @@ export async function listProductsByCategory({
   }
 }
 
+/** سقف هر صفحه و تعداد صفحه‌های مجاز هنگام شمارش محصولات دسته‌ها. */
+const PRODUCT_COUNT_PAGE_SIZE = 1000;
+const PRODUCT_COUNT_MAX_PAGES = 20;
+
+const categoryCountRowSchema = z.object({
+  id: z.string().min(1),
+  category_id: z.string().min(1),
+  product_variants: z.array(z.object({ id: z.string().min(1) })).min(1),
+});
+
+/**
+ * تعداد محصولات منتشرشدهٔ هر دسته (بدون جمع زیردسته‌ها).
+ * فقط محصولی شمرده می‌شود که حداقل یک واریانت فعال دارد؛ همان شرطی که
+ * کاتالوگ برای نمایش محصول استفاده می‌کند. شمارش صفحه‌به‌صفحه انجام می‌شود
+ * تا سقف پیش‌فرض PostgREST باعث کم‌شماری نشود.
+ */
+async function loadCategoryProductCounts(): Promise<Record<string, number>> {
+  "use cache";
+  cacheTag("products");
+  cacheTag("categories");
+  cacheLife("storefront");
+
+  const counts: Record<string, number> = {};
+  const countedIds = new Set<string>();
+
+  for (let page = 0; page < PRODUCT_COUNT_MAX_PAGES; page += 1) {
+    const from = page * PRODUCT_COUNT_PAGE_SIZE;
+    const { data, error } = await getPublicSupabaseClient()
+      .from(PRODUCTS_TABLE)
+      .select("id,category_id,product_variants!inner(id)")
+      .eq("status", PUBLISHED_STATUS)
+      .eq("product_variants.is_active", true)
+      .not("category_id", "is", null)
+      .order("id", { ascending: true })
+      .range(from, from + PRODUCT_COUNT_PAGE_SIZE - 1);
+
+    if (error) {
+      console.error("[dal/products] Failed to count category products:", error.message);
+      throw new Error("Failed to count category products");
+    }
+
+    const parsed = z.array(categoryCountRowSchema).safeParse(data ?? []);
+    if (!parsed.success) {
+      console.error("[dal/products] Unexpected category count shape:", parsed.error.message);
+      throw new Error("Unexpected category count shape");
+    }
+
+    for (const row of parsed.data) {
+      if (countedIds.has(row.id)) continue;
+      countedIds.add(row.id);
+      counts[row.category_id] = (counts[row.category_id] ?? 0) + 1;
+    }
+
+    if (parsed.data.length < PRODUCT_COUNT_PAGE_SIZE) break;
+  }
+
+  return counts;
+}
+
+export async function getCategoryProductCounts(): Promise<{
+  counts: Record<string, number>;
+  status: "ok" | "error";
+}> {
+  try {
+    return { counts: await loadCategoryProductCounts(), status: "ok" };
+  } catch {
+    return { counts: {}, status: "error" };
+  }
+}
+
 /**
  * محصولات پرفروش صفحه اصلی.
  *

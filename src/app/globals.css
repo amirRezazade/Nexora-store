@@ -293,8 +293,8 @@ body {
 }
 
 /* ورودی خبرنامه: موقع فوکوس نه بوردر دارد نه outline (طبق درخواست طراحی) */
-.newsletter-email-input:focus,
-.newsletter-email-input:focus-visible {
+.reset-input:focus,
+.reset-input:focus-visible {
   border: 0;
   outline: none;
   box-shadow: none;

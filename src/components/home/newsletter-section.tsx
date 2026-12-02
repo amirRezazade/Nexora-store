@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { PaperPlaneTilt } from "@phosphor-icons/react/dist/ssr";
 import { NewsletterForm } from "./newsletter-form";
