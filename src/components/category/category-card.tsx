@@ -10,6 +10,8 @@ export interface CategoryCardProps {
   imageUrl: string | null;
   /** متن آمادهٔ ترجمه‌شده؛ null یعنی تعداد محصول در دسترس نیست و خط دوم حذف می‌شود. */
   productCountLabel: string | null;
+  /** شعار کوتاه دسته؛ فقط در صفحهٔ سر‌دسته استفاده می‌شود. */
+  tagline?: string | null;
   imageSizes?: string;
 }
 
@@ -18,9 +20,9 @@ export interface CategoryCardProps {
  * تصویر در بخش بالا و نوار پایین شامل نام، تعداد محصول و فلش دایره‌ای نارنجی است.
  * کل کارت یک لینک است تا هم با موس و هم با کیبورد قابل انتخاب باشد.
  */
-export function CategoryCard({ name, href, imageUrl, productCountLabel, imageSizes = DEFAULT_IMAGE_SIZES }: CategoryCardProps) {
+export function CategoryCard({ name, href, imageUrl, productCountLabel, tagline, imageSizes = DEFAULT_IMAGE_SIZES }: CategoryCardProps) {
   return (
-    <Link href={href} prefetch={false} className="group flex aspect-square xl:aspect-[6/5] max-w-[280px] p-0.5 flex-col overflow-hidden rounded-2xl border border-border  bg-[url(/promo/category-cart-bg.webp)] bg-cover">
+    <Link href={href} prefetch={false} className="group flex aspect-square xl:aspect-[6/5] w-full p-0.5 flex-col overflow-hidden rounded-2xl border border-border  bg-[url(/promo/category-cart-bg.webp)] bg-cover">
       <div className="relative min-h-0 flex-1 overflow-hidden  ">
         {imageUrl ? (
           <Image src={imageUrl} alt="" fill sizes={imageSizes} className="object-contain p-3 sm:p-4 lg:p-5" />
@@ -34,6 +36,7 @@ export function CategoryCard({ name, href, imageUrl, productCountLabel, imageSiz
       <div className="flex shrink-0 items-center justify-between rounded-2xl gap-3 border-t border-border/70 px-3 py-2.5 sm:px-4 sm:py-3 bg-surface-secondary/95 backdrop-blur-lg">
         <div className="min-w-0">
           <h3 className="truncate text-sm font-semibold text-foreground sm:text-base">{name}</h3>
+          {tagline && <p className="mt-0.5 line-clamp-1 text-[10px] leading-4 text-text-secondary sm:text-[11px]">{tagline}</p>}
           {productCountLabel && <p className="mt-0.5 truncate text-[11px] text-text-muted sm:text-xs">{productCountLabel}</p>}
         </div>
 

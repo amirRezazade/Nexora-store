@@ -1,156 +1,375 @@
+import { Suspense, type ReactNode } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { CaretRight, Package, Shapes, Warning } from "@phosphor-icons/react/dist/ssr";
+import { Package, Warning } from "@phosphor-icons/react/dist/ssr";
 import { Link } from "@/i18n/navigation";
-import { categoryHref, categoryName } from "@/lib/category-tree";
-import { getCategoryBySlug } from "@/server/dal/categories";
+import { CategoryDetailHero } from "@/components/category/category-detail-hero";
+import { CategoryFiltersPanel } from "@/components/category/category-filter-panel";
+import { CategoryFilterUiProvider } from "@/components/category/category-filter-ui";
+import type { CategoryFilterData } from "@/components/category/category-filters";
+import { CategoryPagination } from "@/components/category/category-pagination";
+import { CategoryToolbar } from "@/components/category/category-toolbar";
+import { RootCategoryHero } from "@/components/category/root-category-hero";
+import { RootCategorySections } from "@/components/category/root-category-sections";
+import { ProductCard } from "@/components/products/product-card";
+import {
+  CATEGORY_PAGE_SIZE,
+  activeFilterCount,
+  buildCategoryHref,
+  clearCategoryFilters,
+  getCategoryTotalPages,
+  parseCategoryParams,
+  type CategoryListingParams,
+  type RawCategoryParams,
+} from "@/lib/category-page/params";
+import {
+  getCategoryPageHero,
+  getCategoryPageListing,
+  getCategoryPriceRanges,
+  getCategoryProductIds,
+  getRootCategoryPage,
+  mapCategoryProductCard,
+  type CategoryProductCardData,
+  type RootCategoryData,
+} from "@/server/dal/category-page";
 
 /**
  * مسیر پارامتر داینامیک دارد و هدر (لِی‌اوت) در چند Client Component از
  * usePathname استفاده می‌کند؛ پس pathname در زمان prerender معلوم نیست و
  * بدون این opt-out، ساختِ استاتیک شِل شکست می‌خورد.
- * با instant=false این مسیر اجازه دارد هنگام درخواست رندر شود.
  * (صفحه‌ی /product/[slug] هم به همین دلیل instant=false دارد.)
  */
 export const instant = false;
 
+const SLUG_PATTERN = /^[a-z0-9-]+$/i;
+const DEFAULT_PARAMS: CategoryListingParams = parseCategoryParams({});
+
+/** اسلاگ‌های عجیب حتی به RPC هم فرستاده نمی‌شوند. */
+function isValidSlug(slug: string): boolean {
+  return SLUG_PATTERN.test(slug) && slug.length <= 120;
+}
+
 /**
- * صفحه‌ی دسته‌بندی (Server Component) — پوسته‌ی واقعی مسیر /category/[slug].
- * - فقط دسته‌ی active با اسلاگ معتبر نمایش داده می‌شود؛ نبودِ دسته → 404 محلی
- * - نام/توضیح/زیردسته‌ها از دیتابیس می‌آیند، هیچ محتوای ساختگی نداریم
- * - فهرست محصولات این دسته عمداً هنوز پیاده نشده؛ جای آن یک بخش صادقانه
- *   با عنوان «به‌زودی» گذاشته شده تا در مرحله‌ی بعد با محصولات/فیلترها پر شود
- * - عمداً generateMetadata ندارد تا کوئری کش‌شده دوبار اجرا نشود
+ * SEO:
+ * - سر‌دسته: عنوان/توضیح از `seo_title` و `seo_description` (fallback: نام/توضیح/شعار).
+ * - زیردسته: نام و شعار همان دسته.
+ * هر دو مسیر کش‌شده‌اند، پس این فراخوانی دوباره به دیتابیس فشار نمی‌آورد.
  */
-export default async function CategoryPage({
+export async function generateMetadata({
   params,
 }: {
   params: Promise<{ locale: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, slug } = await params;
+  if (!isValidSlug(slug)) return {};
+
+  const root = await getRootCategoryPage(slug, locale);
+  if (root.data) {
+    const category = root.data.category;
+    const title = category.seo_title?.trim() || category.name;
+    const description =
+      category.seo_description?.trim() ||
+      category.description?.trim() ||
+      category.tagline?.trim() ||
+      undefined;
+
+    return {
+      title,
+      description,
+      openGraph: {
+        title,
+        description,
+        locale: locale === "fa" ? "fa_IR" : "en_US",
+      },
+    };
+  }
+
+  const hero = await getCategoryPageHero(slug, locale);
+  if (!hero.category) return {};
+
+  return {
+    title: hero.category.name,
+    description: hero.category.tagline?.trim() || undefined,
+  };
+}
+
+/**
+ * صفحه‌ی دسته (Server Component) — یک مسیر برای زیردسته و سر‌دسته.
+ *
+ * ترتیب تصمیم‌گیری مطابق سند:
+ *  1. get_root_category_page
+ *  2. اگر null بود → get_category_page
+ *  3. هر دو null → 404
+ *
+ * خطای RPC/شبکه با 404 اشتباه گرفته نمی‌شود؛ پیام عمومی و دکمهٔ تلاش دوباره
+ * می‌آید. هیچ نتیجهٔ خطایی کش نمی‌شود (catch بیرون از «use cache» است).
+ * تمام فیلتر/مرتب‌سازی/صفحه‌بندی در دیتابیس انجام می‌شود؛ کلاینت فقط پارامتر
+ * معتبر URL را می‌فرستد و جواب را نمایش می‌دهد.
+ */
+export default async function CategoryPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+  searchParams: Promise<RawCategoryParams>;
 }) {
   const { locale, slug } = await params;
   setRequestLocale(locale);
 
-  const t = await getTranslations("category");
-  const result = await getCategoryBySlug(slug);
+  if (!isValidSlug(slug)) notFound();
 
-  if (result.status === "error") {
+  const rootResult = await getRootCategoryPage(slug, locale);
+  if (rootResult.status === "error") {
+    return <CategoryErrorPage retryHref={buildCategoryHref(slug, DEFAULT_PARAMS)} />;
+  }
+  if (rootResult.data) {
+    return <RootCategoryPageView data={rootResult.data} slug={slug} locale={locale} />;
+  }
+
+  const heroResult = await getCategoryPageHero(slug, locale);
+  if (heroResult.status === "error") {
+    return <CategoryErrorPage retryHref={buildCategoryHref(slug, DEFAULT_PARAMS)} />;
+  }
+  if (!heroResult.category) notFound();
+
+  const dir = locale === "fa" ? "rtl" : "ltr";
+  return (
+    <main>
+      <CategoryDetailHero category={heroResult.category} total={heroResult.total} dir={dir} />
+      <Suspense fallback={<CategoryBodySkeleton />}>
+        <CategoryListingSection slug={slug} locale={locale} searchParams={searchParams} />
+      </Suspense>
+    </main>
+  );
+}
+
+/** سر‌دسته: هدر + بخش‌ها؛ id محصولات یک‌بار برای هر دو لیست خوانده می‌شود. */
+async function RootCategoryPageView({
+  data,
+  slug,
+  locale,
+}: {
+  data: RootCategoryData;
+  slug: string;
+  locale: string;
+}) {
+  const dir = locale === "fa" ? "rtl" : "ltr";
+  const allProducts = [...data.bestsellers, ...data.newest];
+  const slugs = [...new Set(allProducts.map((item) => item.slug))];
+  const idsResult = await getCategoryProductIds(slugs);
+  const ids = idsResult.ids;
+  const idsFailed =
+    idsResult.status === "error" || slugs.some((productSlug) => !ids[productSlug]);
+
+  if (idsFailed) {
     return (
-      <main className="mx-auto max-w-[90rem] px-3 py-10 xs:px-4 sm:px-6 sm:py-16">
-        <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-3xl border border-border bg-surface px-6 py-14 text-center">
-          <div className="mb-1 flex h-16 w-16 items-center justify-center rounded-2xl bg-error-bg text-error-text">
-            <Warning className="h-8 w-8" aria-hidden />
-          </div>
-          <h1 className="text-xl font-bold text-foreground">{t("errorTitle")}</h1>
-          <p className="text-sm leading-6 text-text-secondary">{t("errorHint")}</p>
-          <Link
-            href={categoryHref(slug)}
-            className="mt-2 inline-flex h-11 items-center justify-center rounded-full border border-border px-6 text-sm font-semibold text-foreground transition-colors hover:border-border-strong hover:text-primary-text"
-          >
-            {t("retry")}
-          </Link>
-        </div>
+      <main>
+        <RootCategoryHero category={data.category} productCount={data.productCount} dir={dir} />
+        <CategoryErrorBody retryHref={buildCategoryHref(slug, DEFAULT_PARAMS)} />
       </main>
     );
   }
 
-  const category = result.category;
-  if (!category) notFound();
+  return (
+    <main>
+      <RootCategoryHero category={data.category} productCount={data.productCount} dir={dir} />
+      <RootCategorySections
+        subcategories={data.subcategories}
+        bestsellers={toCards(data.bestsellers, ids)}
+        newest={toCards(data.newest, ids)}
+        brands={data.brands}
+        articles={data.articles}
+        locale={locale}
+        dir={dir}
+      />
+    </main>
+  );
+}
 
-  const name = categoryName(category, locale);
-  const description =
-    locale === "fa"
-      ? (category.description_fa ?? category.description)
-      : category.description;
+function toCards(
+  items: RootCategoryData["bestsellers"],
+  ids: Record<string, string>,
+): CategoryProductCardData[] {
+  return items.map((item) => mapCategoryProductCard(item, ids[item.slug]));
+}
+
+async function CategoryListingSection({
+  slug,
+  locale,
+  searchParams,
+}: {
+  slug: string;
+  locale: string;
+  searchParams: Promise<RawCategoryParams>;
+}) {
+  const t = await getTranslations("category");
+  const parsed = parseCategoryParams(await searchParams);
+
+  const [listingResult, priceRangesResult] = await Promise.all([
+    getCategoryPageListing({
+      slug,
+      locale,
+      params: parsed,
+      pageSize: CATEGORY_PAGE_SIZE,
+    }),
+    getCategoryPriceRanges({ slug, filters: parsed.filters }),
+  ]);
+
+  if (listingResult.status === "error" || !listingResult.data) {
+    return <CategoryErrorBody retryHref={buildCategoryHref(slug, parsed)} />;
+  }
+  if (priceRangesResult.status === "error") {
+    return <CategoryErrorBody retryHref={buildCategoryHref(slug, parsed)} />;
+  }
+
+  const data = listingResult.data;
+  const idsResult = await getCategoryProductIds(data.products.map((product) => product.slug));
+  if (idsResult.status === "error") {
+    return <CategoryErrorBody retryHref={buildCategoryHref(slug, parsed)} />;
+  }
+
+  const cards: CategoryProductCardData[] = [];
+  for (const item of data.products) {
+    const id = idsResult.ids[item.slug];
+    // بدون id، دکمه‌های سبد/علاقه‌مندی محصول دیگری را هدف می‌گیرند.
+    if (!id) return <CategoryErrorBody retryHref={buildCategoryHref(slug, parsed)} />;
+    cards.push(mapCategoryProductCard(item, id));
+  }
+
+  const filterData: CategoryFilterData = {
+    filters: data.filters,
+    brands: data.brands,
+    stock: data.stock,
+    priceRange: data.priceRange,
+    priceRanges: priceRangesResult.ranges,
+  };
 
   return (
-    <main className="mx-auto max-w-[90rem] px-3 py-8 xs:px-4 sm:px-6 sm:py-12">
-      <nav aria-label={t("breadcrumb")}>
-        <ol className="flex flex-wrap items-center gap-1.5 text-sm text-text-muted">
-          <li>
-            <Link
-              href="/"
-              className="rounded transition-colors hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              {t("home")}
-            </Link>
-          </li>
-          <li aria-hidden>
-            <CaretRight className="h-4 w-4 shrink-0 rtl:rotate-180" />
-          </li>
-          <li>
-            <Link
-              href="/shop"
-              className="rounded transition-colors hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              {t("categories")}
-            </Link>
-          </li>
-          <li aria-hidden>
-            <CaretRight className="h-4 w-4 shrink-0 rtl:rotate-180" />
-          </li>
-          <li aria-current="page" className="font-semibold text-foreground">
-            {name}
-          </li>
-        </ol>
-      </nav>
+    <div className="mx-auto max-w-[90rem] px-3 py-8 xs:px-4 sm:px-6 sm:py-10">
+      <CategoryFilterUiProvider>
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:gap-10">
+          <CategoryFiltersPanel
+            slug={slug}
+            params={parsed}
+            data={filterData}
+            count={activeFilterCount(parsed.filters)}
+          />
 
-      <header className="mt-6 border-b border-border pb-8">
-        <div className="flex items-start gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-icon-surface text-primary-text">
-            <Shapes className="h-7 w-7" aria-hidden />
-          </span>
-          <div className="min-w-0">
-            <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-              {name}
-            </h1>
-            {description && (
-              <p className="mt-2 max-w-2xl text-sm leading-7 text-text-secondary">
-                {description}
-              </p>
+          <section aria-labelledby="category-detail-hero-title" className="min-w-0">
+            <CategoryToolbar slug={slug} params={parsed} data={filterData} total={data.total} />
+
+            {cards.length === 0 ? (
+              <StateCard
+                icon={<Package className="size-8" aria-hidden />}
+                title={t("detail.noResultsTitle")}
+                hint={t("detail.noResultsHint")}
+                action={
+                  <Link
+                    href={buildCategoryHref(slug, clearCategoryFilters(parsed))}
+                    className={stateLinkClass}
+                  >
+                    {t("detail.clearFilters")}
+                  </Link>
+                }
+              />
+            ) : (
+              <>
+                <ul className="grid grid-cols-2 gap-3 xs:grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))] sm:gap-4 md:grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] xl:grid-cols-4">
+                  {cards.map(({ product, rating, reviewCount }) => (
+                    <li key={product.id}>
+                      <ProductCard
+                        product={product}
+                        locale={locale}
+                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 20vw"
+                        rating={rating}
+                        reviewCount={reviewCount}
+                      />
+                    </li>
+                  ))}
+                </ul>
+                <CategoryPagination
+                  slug={slug}
+                  params={parsed}
+                  totalPages={getCategoryTotalPages(data.total, data.pageSize)}
+                />
+              </>
             )}
+          </section>
+        </div>
+      </CategoryFilterUiProvider>
+    </div>
+  );
+}
+
+async function CategoryErrorPage({ retryHref }: { retryHref: string }) {
+  return (
+    <main>
+      <CategoryErrorBody retryHref={retryHref} />
+    </main>
+  );
+}
+
+async function CategoryErrorBody({ retryHref }: { retryHref: string }) {
+  const t = await getTranslations("category");
+  return (
+    <div className="mx-auto max-w-[90rem] px-3 py-8 xs:px-4 sm:px-6 sm:py-10">
+      <StateCard
+        icon={<Warning className="size-8" aria-hidden />}
+        title={t("errorTitle")}
+        hint={t("errorHint")}
+        action={
+          <Link href={retryHref} className={stateLinkClass}>
+            {t("retry")}
+          </Link>
+        }
+      />
+    </div>
+  );
+}
+
+const stateLinkClass =
+  "mt-2 inline-flex h-11 items-center justify-center rounded-full border border-border px-6 text-sm font-semibold text-foreground transition-colors hover:border-border-strong hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+/** حالت خطا/خالی شبیه همان کارتی که صفحهٔ جستجو استفاده می‌کند. */
+function StateCard({
+  icon,
+  title,
+  hint,
+  action,
+}: {
+  icon: ReactNode;
+  title: string;
+  hint: string;
+  action: ReactNode;
+}) {
+  return (
+    <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-3xl border border-border bg-surface px-6 py-14 text-center">
+      <div className="mb-1 flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-secondary text-text-muted">
+        {icon}
+      </div>
+      <h2 className="text-xl font-bold text-foreground">{title}</h2>
+      <p className="text-sm leading-6 text-text-secondary">{hint}</p>
+      {action}
+    </div>
+  );
+}
+
+/** اسکلت ساده و بدون متن ترجمه‌نشده برای بدنه‌ی فهرست. */
+function CategoryBodySkeleton() {
+  return (
+    <div aria-hidden className="mx-auto max-w-[90rem] animate-pulse px-3 py-10 xs:px-4 sm:px-6">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:gap-10">
+        <div className="hidden h-96 rounded-2xl bg-surface-secondary lg:block" />
+        <div>
+          <div className="h-6 w-32 rounded-lg bg-surface-secondary" />
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+            {Array.from({ length: 8 }, (_, index) => (
+              <div key={index} className="aspect-[4/3] rounded-2xl bg-surface-secondary" />
+            ))}
           </div>
         </div>
-
-        {result.children.length > 0 && (
-          <section className="mt-6" aria-labelledby="subcategories-title">
-            <h2
-              id="subcategories-title"
-              className="text-xs font-semibold text-text-muted"
-            >
-              {t("subcategoriesTitle")}
-            </h2>
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {result.children.map((child) => (
-                <li key={child.id}>
-                  <Link
-                    href={categoryHref(child.slug)}
-                    className="inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-4 text-sm font-medium text-text-secondary transition-colors hover:border-border-strong hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                  >
-                    {categoryName(child, locale)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </header>
-
-      {/* جای فهرست محصولات — در مرحله‌ی بعد با محصولات و فیلترهای همین دسته پر می‌شود */}
-      <section className="mt-8 rounded-3xl border border-dashed border-border bg-surface px-6 py-14 text-center">
-        <Package className="mx-auto h-8 w-8 text-text-muted" aria-hidden />
-        <h2 className="mt-3 text-lg font-bold text-foreground">
-          {t("productsPlaceholderTitle")}
-        </h2>
-        <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-text-secondary">
-          {t("productsPlaceholderHint")}
-        </p>
-        <Link
-          href="/shop"
-          className="mt-5 inline-flex h-11 items-center justify-center rounded-full border border-border px-6 text-sm font-semibold text-foreground transition-colors hover:border-border-strong hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        >
-          {t("backToShop")}
-        </Link>
-      </section>
-    </main>
+      </div>
+    </div>
   );
 }

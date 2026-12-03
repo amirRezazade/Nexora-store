@@ -13,7 +13,6 @@ export async function NewsletterSection({ dir, locale }: { dir: "rtl" | "ltr"; l
   return (
     <section dir={dir} aria-labelledby="newsletter-title" className="mx-auto max-w-[90rem] px-3 pb-8 xs:px-4 sm:px-6">
       <div className="relative overflow-hidden rounded-2xl px-2 py-4 sm:py-10 bg-[url('/promo/newsletter2.webp')] bg-cover bg-center bg-surface-secondary ring-1 ring-border">
-        {/* <Image src="/promo/newsletter2.webp" alt="" fill sizes="(max-width: 1440px) 100vw, 90rem" className="object-cover  dark:opacity-20" /> */}
         <div aria-hidden className="absolute inset-0 bg-surface/30 " />
 
         <div className="relative z-10 flex flex-col gap-5 md:flex-row items-center justify-center xl:gap-18">

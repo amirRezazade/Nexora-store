@@ -17,6 +17,8 @@
     "selectLanguage": "Select language",
     "errorTitle": "Page unavailable",
     "errorHint": "We couldn't load this page. Please try again in a moment.",
+    "notFoundTitle": "Page not found",
+    "notFoundHint": "The page you requested could not be found.",
     "retry": "Try again",
     "backHome": "Back to home",
     "brandPageComingSoon": "This brand's dedicated page is coming soon."

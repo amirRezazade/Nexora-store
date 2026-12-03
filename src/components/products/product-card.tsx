@@ -24,7 +24,8 @@ import type { ProductSummary } from "@/server/dal/products";
  *
  * حالت‌ها:
  *  - بج تخفیف نارنجی برند یا «جدید» سبز وقتی تخفیفی نیست
- *  - ردیف امتیاز/نظرات فعلاً برای پیش‌نمایش هاردکد است (جدول نظرات در دیتابیس نیست)
+ *  - ردیف امتیاز/نظرات اختیاری است؛ صفحه‌ی دسته مقادیر واقعی را از RPC می‌آورد
+ *    و کارتهای خانه که منبع نظرات ندارند همان پیش‌نمایش قبل را نشان می‌دهند
  *  - دکمهٔ سبد: گوشهٔ rounded-md، پس‌زمینهٔ نارنجیِ یکدست (بدون گرادینت).
  *    وقتی محصول در سبد است آیکون فقط با خط سفید (stroke) نمایش داده می‌شود.
  *  - هر قیمت داخل <bdi dir="ltr"> است تا در فارسی ترتیب ارقام و دلار نشکند.
@@ -41,19 +42,21 @@ export interface ProductCardProps {
   forceNewBadge?: boolean;
 }
 
-export function ProductCard({ product, locale, sizes, forceNewBadge = false }: ProductCardProps) {
+export function ProductCard({ product, locale, sizes, rating, reviewCount, forceNewBadge = false }: ProductCardProps) {
   const t = useTranslations("product");
   const name = locale === "fa" ? product.nameFa ?? product.name : product.name;
   const href = product.slug ? `/product/${encodeURIComponent(product.slug)}` : null;
   const discount = product.compareAtPrice ? discountPercent(product.compareAtPrice, product.price) : 0;
   const showNewBadge = forceNewBadge || (discount === 0 && product.isNew);
 
-  // پیش‌نمایش موقت: تا اتصال منبع واقعی نظرات، امتیاز هاردکد می‌شود.
-  const rating = 4.5;
-  const reviewCount = 128;
+  // تا اتصال منبع واقعی نظرات، فقط وقتی مقدار واقعی داده نشده پیش‌نمایش قبلی ماند.
+  const resolvedRating = rating ?? 4.5;
+  const resolvedReviewCount = reviewCount ?? 128;
+  // وقتی RPC صراحتاً «بدون امتیاز» برگرداند، ردیف امتیاز را نشان ندهیم.
+  const showRating = reviewCount == null || (rating != null && rating > 0 && reviewCount > 0);
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl bg-surface select-none transition-shadow duration-200 shadow1">
+    <article className="group flex h-full w-full flex-col overflow-hidden rounded-2xl bg-surface select-none transition-shadow duration-200 shadow1">
       <div className="relative shrink-0 overflow-hidden bg-transparent aspect-[4/3]">
         {!forceNewBadge && discount > 0 && (
           <span title={t("discountLabel", { percent: discount })} className="absolute start-2 top-2 z-20 rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-extrabold leading-4 text-white shadow-sm">
@@ -85,19 +88,21 @@ export function ProductCard({ product, locale, sizes, forceNewBadge = false }: P
           )}
         </h3>
 
-        <div aria-label={t("ratingLabel", { rating: rating.toFixed(1) })} className="mt-1 flex items-center gap-1">
-          <span className="flex items-center gap-0.5 text-brand-500" aria-hidden>
-            {Array.from({ length: 5 }, (_, index) => (
-              <Star key={index} weight="fill" className="size-2.5" />
-            ))}
-          </span>
-          <span dir="ltr" className="text-[10px] font-semibold tabular-nums text-foreground">
-            {rating.toFixed(1)}
-          </span>
-          <span className="text-[10px] text-text-muted">
-            ({reviewCount.toLocaleString(locale === "fa" ? "fa-IR" : "en-US")} {locale === "fa" ? "نظر" : "reviews"})
-          </span>
-        </div>
+        {showRating && (
+          <div aria-label={t("ratingLabel", { rating: resolvedRating.toFixed(1) })} className="mt-1 flex items-center gap-1">
+            <span className="flex items-center gap-0.5 text-brand-500" aria-hidden>
+              {Array.from({ length: 5 }, (_, index) => (
+                <Star key={index} weight="fill" className="size-2.5" />
+              ))}
+            </span>
+            <span dir="ltr" className="text-[10px] font-semibold tabular-nums text-foreground">
+              {resolvedRating.toFixed(1)}
+            </span>
+            <span className="text-[10px] text-text-muted">
+              ({resolvedReviewCount.toLocaleString(locale === "fa" ? "fa-IR" : "en-US")} {t("reviews")})
+            </span>
+          </div>
+        )}
 
         <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
           <span className="text-[13px] font-extrabold text-foreground sm:text-[15px]">
