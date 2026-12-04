@@ -9,30 +9,13 @@ import { CategoryFiltersPanel } from "@/components/category/category-filter-pane
 import { CategoryFilterUiProvider } from "@/components/category/category-filter-ui";
 import type { CategoryFilterData } from "@/components/category/category-filters";
 import { CategoryPagination } from "@/components/category/category-pagination";
+import { CategoryProductsPending } from "@/components/category/category-products-pending";
 import { CategoryToolbar } from "@/components/category/category-toolbar";
 import { RootCategoryHero } from "@/components/category/root-category-hero";
 import { RootCategorySections } from "@/components/category/root-category-sections";
 import { ProductCard } from "@/components/products/product-card";
-import {
-  CATEGORY_PAGE_SIZE,
-  activeFilterCount,
-  buildCategoryHref,
-  clearCategoryFilters,
-  getCategoryTotalPages,
-  parseCategoryParams,
-  type CategoryListingParams,
-  type RawCategoryParams,
-} from "@/lib/category-page/params";
-import {
-  getCategoryPageHero,
-  getCategoryPageListing,
-  getCategoryPriceRanges,
-  getCategoryProductIds,
-  getRootCategoryPage,
-  mapCategoryProductCard,
-  type CategoryProductCardData,
-  type RootCategoryData,
-} from "@/server/dal/category-page";
+import { CATEGORY_PAGE_SIZE, activeFilterCount, buildCategoryHref, clearCategoryFilters, getCategoryTotalPages, parseCategoryParams, type CategoryListingParams, type RawCategoryParams } from "@/lib/category-page/params";
+import { getCategoryPageHero, getCategoryPageListing, getCategoryPriceRanges, getCategoryProductIds, getRootCategoryPage, mapCategoryProductCard, type CategoryProductCardData, type RootCategoryData } from "@/server/dal/category-page";
 
 /**
  * مسیر پارامتر داینامیک دارد و هدر (لِی‌اوت) در چند Client Component از
@@ -56,11 +39,7 @@ function isValidSlug(slug: string): boolean {
  * - زیردسته: نام و شعار همان دسته.
  * هر دو مسیر کش‌شده‌اند، پس این فراخوانی دوباره به دیتابیس فشار نمی‌آورد.
  */
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ locale: string; slug: string }>;
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }): Promise<Metadata> {
   const { locale, slug } = await params;
   if (!isValidSlug(slug)) return {};
 
@@ -68,11 +47,7 @@ export async function generateMetadata({
   if (root.data) {
     const category = root.data.category;
     const title = category.seo_title?.trim() || category.name;
-    const description =
-      category.seo_description?.trim() ||
-      category.description?.trim() ||
-      category.tagline?.trim() ||
-      undefined;
+    const description = category.seo_description?.trim() || category.description?.trim() || category.tagline?.trim() || undefined;
 
     return {
       title,
@@ -107,13 +82,7 @@ export async function generateMetadata({
  * تمام فیلتر/مرتب‌سازی/صفحه‌بندی در دیتابیس انجام می‌شود؛ کلاینت فقط پارامتر
  * معتبر URL را می‌فرستد و جواب را نمایش می‌دهد.
  */
-export default async function CategoryPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string; slug: string }>;
-  searchParams: Promise<RawCategoryParams>;
-}) {
+export default async function CategoryPage({ params, searchParams }: { params: Promise<{ locale: string; slug: string }>; searchParams: Promise<RawCategoryParams> }) {
   const { locale, slug } = await params;
   setRequestLocale(locale);
 
@@ -137,30 +106,24 @@ export default async function CategoryPage({
   return (
     <main>
       <CategoryDetailHero category={heroResult.category} total={heroResult.total} dir={dir} />
-      <Suspense fallback={<CategoryBodySkeleton />}>
-        <CategoryListingSection slug={slug} locale={locale} searchParams={searchParams} />
-      </Suspense>
+      {/* provider بیرون از Suspense می‌ماند تا وضعیت پنل فیلتر با لود داده بعدی ریست نشود */}
+      <CategoryFilterUiProvider>
+        <Suspense fallback={<CategoryBodySkeleton />}>
+          <CategoryListingSection slug={slug} locale={locale} searchParams={searchParams} />
+        </Suspense>
+      </CategoryFilterUiProvider>
     </main>
   );
 }
 
 /** سر‌دسته: هدر + بخش‌ها؛ id محصولات یک‌بار برای هر دو لیست خوانده می‌شود. */
-async function RootCategoryPageView({
-  data,
-  slug,
-  locale,
-}: {
-  data: RootCategoryData;
-  slug: string;
-  locale: string;
-}) {
+async function RootCategoryPageView({ data, slug, locale }: { data: RootCategoryData; slug: string; locale: string }) {
   const dir = locale === "fa" ? "rtl" : "ltr";
   const allProducts = [...data.bestsellers, ...data.newest];
   const slugs = [...new Set(allProducts.map((item) => item.slug))];
   const idsResult = await getCategoryProductIds(slugs);
   const ids = idsResult.ids;
-  const idsFailed =
-    idsResult.status === "error" || slugs.some((productSlug) => !ids[productSlug]);
+  const idsFailed = idsResult.status === "error" || slugs.some((productSlug) => !ids[productSlug]);
 
   if (idsFailed) {
     return (
@@ -174,35 +137,16 @@ async function RootCategoryPageView({
   return (
     <main>
       <RootCategoryHero category={data.category} productCount={data.productCount} dir={dir} />
-      <RootCategorySections
-        subcategories={data.subcategories}
-        bestsellers={toCards(data.bestsellers, ids)}
-        newest={toCards(data.newest, ids)}
-        brands={data.brands}
-        articles={data.articles}
-        locale={locale}
-        dir={dir}
-      />
+      <RootCategorySections subcategories={data.subcategories} bestsellers={toCards(data.bestsellers, ids)} newest={toCards(data.newest, ids)} brands={data.brands} articles={data.articles} locale={locale} dir={dir} />
     </main>
   );
 }
 
-function toCards(
-  items: RootCategoryData["bestsellers"],
-  ids: Record<string, string>,
-): CategoryProductCardData[] {
+function toCards(items: RootCategoryData["bestsellers"], ids: Record<string, string>): CategoryProductCardData[] {
   return items.map((item) => mapCategoryProductCard(item, ids[item.slug]));
 }
 
-async function CategoryListingSection({
-  slug,
-  locale,
-  searchParams,
-}: {
-  slug: string;
-  locale: string;
-  searchParams: Promise<RawCategoryParams>;
-}) {
+async function CategoryListingSection({ slug, locale, searchParams }: { slug: string; locale: string; searchParams: Promise<RawCategoryParams> }) {
   const t = await getTranslations("category");
   const parsed = parseCategoryParams(await searchParams);
 
@@ -247,57 +191,39 @@ async function CategoryListingSection({
 
   return (
     <div className="mx-auto max-w-[90rem] px-3 py-8 xs:px-4 sm:px-6 sm:py-10">
-      <CategoryFilterUiProvider>
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:gap-10">
-          <CategoryFiltersPanel
-            slug={slug}
-            params={parsed}
-            data={filterData}
-            count={activeFilterCount(parsed.filters)}
-          />
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:gap-10">
+        <CategoryFiltersPanel slug={slug} params={parsed} data={filterData} count={activeFilterCount(parsed.filters)} />
 
-          <section aria-labelledby="category-detail-hero-title" className="min-w-0">
-            <CategoryToolbar slug={slug} params={parsed} data={filterData} total={data.total} />
+        <section aria-labelledby="category-detail-hero-title" className="min-w-0">
+          <CategoryToolbar slug={slug} params={parsed} data={filterData} total={data.total} />
 
+          <CategoryProductsPending>
             {cards.length === 0 ? (
               <StateCard
                 icon={<Package className="size-8" aria-hidden />}
                 title={t("detail.noResultsTitle")}
                 hint={t("detail.noResultsHint")}
                 action={
-                  <Link
-                    href={buildCategoryHref(slug, clearCategoryFilters(parsed))}
-                    className={stateLinkClass}
-                  >
+                  <Link href={buildCategoryHref(slug, clearCategoryFilters(parsed))} scroll={false} className={stateLinkClass}>
                     {t("detail.clearFilters")}
                   </Link>
                 }
               />
             ) : (
               <>
-                <ul className="grid grid-cols-2 gap-3 xs:grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))] sm:gap-4 md:grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] xl:grid-cols-4">
+                <ul className="grid  gap-3 grid-cols-2 xs:grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))] justify-center sm:gap-4 md:grid-cols-[repeat(auto-fill,minmax(min(100%,190px),1fr))] xl:grid-cols-4">
                   {cards.map(({ product, rating, reviewCount }) => (
-                    <li key={product.id}>
-                      <ProductCard
-                        product={product}
-                        locale={locale}
-                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 20vw"
-                        rating={rating}
-                        reviewCount={reviewCount}
-                      />
+                    <li key={product.id} className="max-w-[250px] ">
+                      <ProductCard product={product} locale={locale} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 20vw" rating={rating} reviewCount={reviewCount} />
                     </li>
                   ))}
                 </ul>
-                <CategoryPagination
-                  slug={slug}
-                  params={parsed}
-                  totalPages={getCategoryTotalPages(data.total, data.pageSize)}
-                />
+                <CategoryPagination slug={slug} params={parsed} totalPages={getCategoryTotalPages(data.total, data.pageSize)} />
               </>
             )}
-          </section>
-        </div>
-      </CategoryFilterUiProvider>
+          </CategoryProductsPending>
+        </section>
+      </div>
     </div>
   );
 }
@@ -328,26 +254,13 @@ async function CategoryErrorBody({ retryHref }: { retryHref: string }) {
   );
 }
 
-const stateLinkClass =
-  "mt-2 inline-flex h-11 items-center justify-center rounded-full border border-border px-6 text-sm font-semibold text-foreground transition-colors hover:border-border-strong hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const stateLinkClass = "mt-2 inline-flex h-11 items-center justify-center rounded-full border border-border px-6 text-sm font-semibold text-foreground transition-colors hover:border-border-strong hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 /** حالت خطا/خالی شبیه همان کارتی که صفحهٔ جستجو استفاده می‌کند. */
-function StateCard({
-  icon,
-  title,
-  hint,
-  action,
-}: {
-  icon: ReactNode;
-  title: string;
-  hint: string;
-  action: ReactNode;
-}) {
+function StateCard({ icon, title, hint, action }: { icon: ReactNode; title: string; hint: string; action: ReactNode }) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-3xl border border-border bg-surface px-6 py-14 text-center">
-      <div className="mb-1 flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-secondary text-text-muted">
-        {icon}
-      </div>
+      <div className="mb-1 flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-secondary text-text-muted">{icon}</div>
       <h2 className="text-xl font-bold text-foreground">{title}</h2>
       <p className="text-sm leading-6 text-text-secondary">{hint}</p>
       {action}

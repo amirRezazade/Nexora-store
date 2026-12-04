@@ -81,8 +81,9 @@ const pageSchema = z.object({
     out_of_stock: z.number().int().nonnegative(),
   }),
   price_range: z.object({
-    min_cents: z.number(),
-    max_cents: z.number(),
+    // با نتیجهٔ خالی، RPC هر دو کران را null برمی‌گرداند.
+    min_cents: nullableNumber,
+    max_cents: nullableNumber,
   }),
   sort: z.string(),
   total: z.number().int().nonnegative(),
@@ -175,7 +176,7 @@ export interface CategoryPageData {
   filters: CategoryFilterFacet[];
   brands: CategoryBrandFacet[];
   stock: { inStock: number; outOfStock: number };
-  priceRange: { minCents: number; maxCents: number };
+  priceRange: { minCents: number | null; maxCents: number | null };
   sort: string;
   total: number;
   page: number;
@@ -435,8 +436,8 @@ async function loadListing({
       outOfStock: parsed.data.stock.out_of_stock,
     },
     priceRange: {
-      minCents: parsed.data.price_range.min_cents,
-      maxCents: parsed.data.price_range.max_cents,
+      minCents: parsed.data.price_range.min_cents ?? null,
+      maxCents: parsed.data.price_range.max_cents ?? null,
     },
     sort: parsed.data.sort,
     total: parsed.data.total,

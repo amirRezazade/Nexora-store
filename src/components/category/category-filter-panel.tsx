@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Funnel, X } from "@phosphor-icons/react/dist/ssr";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { buildCategoryHref, clearCategoryFilters } from "@/lib/category-page/params";
 import { cn } from "@/lib/utils";
 import { CategoryFilters, type CategoryFiltersProps } from "./category-filters";
@@ -20,23 +20,61 @@ const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible
  */
 export function CategoryFiltersPanel({ slug, params, data, count }: CategoryFiltersProps & { count: number }) {
   const t = useTranslations("category.detail");
-  const { open, setOpen } = useCategoryFilterUi();
+  const router = useRouter();
+  const { open, setOpen, isPending, runTransition } = useCategoryFilterUi();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
+  /** انیمیشن خروج در جریان است؛ پنل تا پایان آن در DOM می‌ماند. */
+  const [closing, setClosing] = useState(false);
 
-  const close = useCallback(() => setOpen(false), [setOpen]);
+  const finishClose = useCallback(() => {
+    setClosing(false);
+    setOpen(false);
+  }, [setOpen]);
+
+  /**
+   * شروع بستن: موبایل اول انیمیشن خروج را اجرا می‌کند و پایانش در
+   * onAnimationEnd به finishClose می‌رسد. دسکتاپ و حالت reduced-motion
+   * (که انیمیشنی ندارند) بلافاصله بسته می‌شوند.
+   */
+  const close = useCallback(() => {
+    if (!open || closing) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const desktop = window.matchMedia("(min-width: 1024px)").matches;
+    if (reduced || desktop) {
+      finishClose();
+      return;
+    }
+    setClosing(true);
+  }, [open, closing, finishClose]);
 
   // اگر کاربر هنگام باز بودن پنل عرض را به دسکتاپ تغییر دهد، پنل موبایل بسته
   // می‌شود تا قفل اسکرول بدن و همان aside ثابت دسکتاپ دیده شود.
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 1024px)");
     const onChange = () => {
-      if (desktop.matches) setOpen(false);
+      if (desktop.matches) {
+        setClosing(false);
+        setOpen(false);
+      }
     };
     desktop.addEventListener("change", onChange);
     return () => desktop.removeEventListener("change", onChange);
   }, [setOpen]);
+
+  // Escape جدا از تلهٔ فوکوس مدیریت می‌شود تا شروع انیمیشن خروج به بازسازی
+  // اثر قفل اسکرول/فوکوس منجر نشود.
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      close();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, close]);
 
   useEffect(() => {
     if (!open) return;
@@ -47,11 +85,6 @@ export function CategoryFiltersPanel({ slug, params, data, count }: CategoryFilt
     closeRef.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setOpen(false);
-        return;
-      }
       if (event.key !== "Tab" || !panelRef.current) return;
 
       const focusable = Array.from(panelRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter((element) => element.offsetParent !== null);
@@ -73,16 +106,43 @@ export function CategoryFiltersPanel({ slug, params, data, count }: CategoryFilt
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", onKeyDown);
-      previouslyFocused?.focus();
+      // preventScroll: بازگرداندن فوکوس نباید صفحه را به دکمهٔ فیلتر بکشد.
+      previouslyFocused?.focus({ preventScroll: true });
     };
-  }, [open, setOpen]);
+  }, [open]);
 
   return (
     <>
-      {open && <button type="button" aria-label={t("closeFilters")} onClick={close} className="menu-backdrop fixed inset-0 z-40 h-full w-full cursor-default bg-black/50 lg:hidden" />}
+      {open && (
+        <button
+          type="button"
+          aria-label={t("closeFilters")}
+          onClick={close}
+          disabled={closing}
+          data-closing={closing || undefined}
+          className="menu-backdrop fixed inset-0 z-41 h-full w-full cursor-default bg-black/50 lg:hidden"
+        />
+      )}
 
-      <aside id="category-filters-panel" ref={panelRef} role={open ? "dialog" : undefined} aria-modal={open ? true : undefined} aria-labelledby={titleId} className={cn("lg:sticky lg:top-24 lg:block", open ? "menu-panel fixed inset-y-0 start-0 z-50 flex w-[min(22rem,88vw)] lg:inset-auto lg:w-auto" : "hidden")}>
-        <div className={cn("flex h-full min-h-0 flex-col bg-surface", open && "shadow-xl", "lg:h-auto lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:rounded-2xl lg:border lg:border-border lg:p-4 lg:shadow-none")}>
+      <aside
+        id="category-filters-panel"
+        ref={panelRef}
+        role={open ? "dialog" : undefined}
+        aria-modal={open ? true : undefined}
+        aria-labelledby={titleId}
+        data-closing={closing || undefined}
+        onAnimationEnd={(event) => {
+          if (
+            closing &&
+            event.target === event.currentTarget &&
+            event.animationName.startsWith("nexora-drawer-out")
+          ) {
+            finishClose();
+          }
+        }}
+        className={cn("w-auto lg:sticky lg:top-24 lg:block", open ? "menu-panel fixed inset-y-0 start-0 z-50 flex lg:inset-auto" : "hidden")}
+      >
+        <div className={cn("flex h-full min-h-0 flex-col bg-surface", open && "w-[min(250px,70vw)] shadow-xl lg:w-auto", "lg:h-auto lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:rounded-2xl lg:border lg:border-border lg:p-4 lg:shadow-none")}>
           <div className={cn("flex items-center justify-between gap-3", open ? "border-b border-border px-4 py-3 lg:border-b-0 lg:px-0 lg:py-0" : "mb-5", open && "lg:mb-5")}>
             <h2 id={titleId} className="flex min-w-0 items-center gap-2 text-base font-bold text-foreground">
               <Funnel className="size-5 shrink-0 text-primary-text" aria-hidden />
@@ -90,9 +150,21 @@ export function CategoryFiltersPanel({ slug, params, data, count }: CategoryFilt
             </h2>
 
             <div className="flex shrink-0 items-center gap-1">
-              <Link href={buildCategoryHref(slug, clearCategoryFilters(params))} onClick={close} className={cn("hidden lg:inline-block rounded-md px-1.5 py-1 text-xs font-semibold  transition-colors text-primary-hover", focusRing, count === 0 && "pointer-events-none opacity-50")} aria-disabled={count === 0} tabIndex={count === 0 ? -1 : undefined}>
+              <button
+                type="button"
+                disabled={count === 0 || isPending}
+                onClick={() => {
+                  close();
+                  runTransition(() =>
+                    router.replace(buildCategoryHref(slug, clearCategoryFilters(params)), {
+                      scroll: false,
+                    })
+                  );
+                }}
+                className={cn("hidden rounded-md px-1.5 py-1 text-xs font-semibold text-primary-hover transition-colors lg:inline-block disabled:cursor-not-allowed disabled:opacity-50", focusRing)}
+              >
                 {t("clearAll")}
-              </Link>
+              </button>
               <button ref={closeRef} type="button" onClick={close} aria-label={t("closeFilters")} className={cn("inline-flex size-9 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-surface-secondary hover:text-foreground lg:hidden", focusRing)}>
                 <X className="size-5" aria-hidden />
               </button>

@@ -223,7 +223,16 @@
 [dir="rtl"] {
   --gradient-brand-direction: to left;
 }
+/* Chrome, Safari, Edge, Opera */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
 
+/* Firefox */
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none; /* IE و Edge قدیمی */
+}
 .gradient-brand {
   background-image: linear-gradient(var(--gradient-brand-direction) in oklab, var(--gradient-brand-from), var(--gradient-brand-via), var(--gradient-brand-to));
   color: var(--gradient-brand-foreground);
@@ -577,15 +586,18 @@ input[type="search"]::-webkit-search-cancel-button {
   animation-name: nexora-drawer-in-rtl;
 }
 
-[data-closing="true"] .menu-backdrop {
+[data-closing="true"] .menu-backdrop,
+.menu-backdrop[data-closing="true"] {
   animation: nexora-overlay-out 160ms ease-in both;
 }
 
-[data-closing="true"] .menu-panel {
+[data-closing="true"] .menu-panel,
+.menu-panel[data-closing="true"] {
   animation: nexora-drawer-out-ltr 200ms ease-in both;
 }
 
-[dir="rtl"] [data-closing="true"] .menu-panel {
+[dir="rtl"] [data-closing="true"] .menu-panel,
+[dir="rtl"] .menu-panel[data-closing="true"] {
   animation-name: nexora-drawer-out-rtl;
 }
 
@@ -593,7 +605,9 @@ input[type="search"]::-webkit-search-cancel-button {
   .menu-backdrop,
   .menu-panel,
   [data-closing="true"] .menu-backdrop,
-  [data-closing="true"] .menu-panel {
+  [data-closing="true"] .menu-panel,
+  .menu-backdrop[data-closing="true"],
+  .menu-panel[data-closing="true"] {
     animation: none;
   }
 }

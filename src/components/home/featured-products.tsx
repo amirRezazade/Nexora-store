@@ -107,7 +107,7 @@ export function FeaturedProducts({ categories, dir, locale }: { categories: Feat
       <SectionHeader title={t("title")} subtitle={t("subtitle")} viewAll={{ href: "/shop", label: t("viewAll") }} />
 
       <div className="mb-4 flex items-center gap-3 sm:mb-5">
-        <div role="tablist" aria-label={t("tablistLabel")} aria-describedby={`${tabsId}-hint`} className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2">
+        <div role="tablist" aria-label={t("tablistLabel")} aria-describedby={`${tabsId}-hint`} className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto hide-scrollbar sm:gap-2">
           {categories.map((category, index) => {
             const selected = category.id === active?.id;
             return (

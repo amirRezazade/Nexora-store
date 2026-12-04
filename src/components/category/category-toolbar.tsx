@@ -1,17 +1,10 @@
 import { getTranslations } from "next-intl/server";
-import { X } from "@phosphor-icons/react/dist/ssr";
-import { Link } from "@/i18n/navigation";
 import { activeFilterCount, buildCategoryHref, clearCategoryFilters, withBrand, withPrice, withSpec, withStock, type CategoryListingParams } from "@/lib/category-page/params";
 import { formatPrice } from "@/lib/money";
+import { CategoryActiveFilters, type ActiveFilterChip } from "./category-active-filters";
 import type { CategoryFilterData } from "./category-filters";
 import { CategoryFilterTrigger } from "./category-filter-ui";
 import { CategorySortSelect } from "./category-sort-select";
-
-interface FilterChip {
-  key: string;
-  label: string;
-  href: string;
-}
 
 /**
  * ردیف بالای محصولات: تعداد نتیجه، دکمهٔ فیلتر موبایل، ترتیب نمایش و چیپهای
@@ -21,7 +14,7 @@ interface FilterChip {
 export async function CategoryToolbar({ slug, params, data, total }: { slug: string; params: CategoryListingParams; data: CategoryFilterData; total: number }) {
   const t = await getTranslations("category.detail");
   const { filters } = params;
-  const chips: FilterChip[] = [];
+  const chips: ActiveFilterChip[] = [];
 
   for (const brandSlug of filters.brands) {
     const brand = data.brands.find((item) => item.slug === brandSlug);
@@ -55,14 +48,14 @@ export async function CategoryToolbar({ slug, params, data, total }: { slug: str
   if (filters.minPrice != null || filters.maxPrice != null) {
     const min = filters.minPrice ?? data.priceRange.minCents;
     const max = filters.maxPrice ?? data.priceRange.maxCents;
+    // با نتیجهٔ خالی، کران‌های RPC null هستند؛ چیپ باید همان انتخاب کاربر را نشان دهد.
+    const label = min != null && max != null ? t("priceFilter", { min: formatPrice(min / 100), max: formatPrice(max / 100) }) : min != null ? t("priceFrom", { min: formatPrice(min / 100) }) : t("priceTo", { max: formatPrice((max ?? 0) / 100) });
     chips.push({
       key: "price",
-      label: t("priceFilter", { min: formatPrice(min / 100), max: formatPrice(max / 100) }),
+      label,
       href: buildCategoryHref(slug, withPrice(params, null, null)),
     });
   }
-
-  const chipClass = "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-xs font-medium text-text-secondary transition-colors hover:border-primary hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
   return (
     <div className="mb-6">
@@ -70,30 +63,13 @@ export async function CategoryToolbar({ slug, params, data, total }: { slug: str
         <p role="status" className="text-sm text-text-secondary">
           {t("resultCount", { count: total })}
         </p>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grow xs:grow-0 flex flex-wrap items-center justify-between gap-2">
           <CategoryFilterTrigger count={activeFilterCount(filters)} />
           <CategorySortSelect slug={slug} params={params} />
         </div>
       </div>
 
-      {chips.length > 0 && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-y-1 gap-x-2">
-          <span className="text-xs font-semibold text-text-muted">{t("activeFilters")}</span>
-          <Link href={buildCategoryHref(slug, clearCategoryFilters(params))} className="sm:order-3 py-1 px-2 border border-primary rounded-full flex items-center gap-1 text-xs font-semibold text-primary-hover underline-offset-4  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-            <X className="size-3.5 shrink-0" aria-hidden />
-            {t("clearAll")}
-          </Link>
-          <div className=" grow w-full sm:w-auto text-nowrap overflow-auto hide-scrollbar flex items-center gap-1.5">
-            {chips.map((chip) => (
-              <Link key={chip.key} href={chip.href} className={chipClass}>
-                {chip.label}
-                <X className="size-3.5 shrink-0" aria-hidden />
-                <span className="sr-only">{t("removeFilter")}</span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
+      <CategoryActiveFilters chips={chips} clearHref={buildCategoryHref(slug, clearCategoryFilters(params))} />
     </div>
   );
 }

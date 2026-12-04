@@ -1,10 +1,12 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
+import { useCategoryFilterUi } from "./category-filter-ui";
 import { buildCategoryHref, withBrand, withPrice, withSpec, withStock, type CategoryListingParams } from "@/lib/category-page/params";
 import { formatPrice } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import type { CategoryPageData, CategoryPriceRange } from "@/server/dal/category-page";
 
 export type CategoryFilterData = Pick<CategoryPageData, "filters" | "brands" | "stock" | "priceRange"> & {
@@ -29,40 +31,54 @@ export interface CategoryFiltersProps {
 export function CategoryFilters({ slug, params, data, onNavigate }: CategoryFiltersProps) {
   const t = useTranslations("category.detail");
   const router = useRouter();
-  const { filters } = params;
+  const { isPending, runTransition } = useCategoryFilterUi();
+  const { filters: serverFilters } = params;
+
+  /**
+   * وضعیت نمایشی فیلترها؛ بلافاصله پس از کلیک عوض می‌شود تا تیک منتظر RPC نماند.
+   * وقتی پاسخ سرور برسد، propها عوض می‌شوند و از دادهٔ واقعی همگام می‌شود.
+   */
+  const [filters, setFilters] = useState(serverFilters);
+  const [prevServerFilters, setPrevServerFilters] = useState(serverFilters);
+  if (prevServerFilters !== serverFilters) {
+    // الگوی رسمی React برای همگام‌کردن state با prop جدید (بدون effect).
+    setPrevServerFilters(serverFilters);
+    setFilters(serverFilters);
+  }
+
+  const current: CategoryListingParams = { ...params, filters };
 
   const navigate = (next: CategoryListingParams) => {
+    setFilters(next.filters);
     onNavigate?.();
-    router.push(buildCategoryHref(slug, next));
+    // replace: هر چک‌باکس یک ورودی history نسازد؛
+    // scroll: false: کاربر همان‌جا بماند و صفحه نپرد.
+    runTransition(() => router.replace(buildCategoryHref(slug, next), { scroll: false }));
   };
 
   return (
     <div className="flex flex-col gap-6">
-      <PriceFilter params={params} data={data} navigate={navigate} />
+      <PriceFilter params={current} data={data} navigate={navigate} disabled={isPending} />
 
       <FilterSection title={t("brands")} id="category-filter-brands">
-        {data.brands
-          .filter((brand) => brand.count > 0)
-          .map((brand) => (
-            <CheckOption key={brand.slug} label={brand.name} count={brand.count} checked={filters.brands.includes(brand.slug)} onChange={() => navigate(withBrand(params, brand.slug))} />
-          ))}
+        {data.brands.map((brand) => (
+          <CheckOption disabled={isPending} key={brand.slug} label={brand.name} count={brand.count} checked={filters.brands.includes(brand.slug)} onChange={() => navigate(withBrand(current, brand.slug))} />
+        ))}
       </FilterSection>
 
       {data.filters.map((facet) => (
         <FilterSection key={facet.code} title={facet.name} id={`category-filter-${facet.code}`}>
-          {facet.options
-            .filter((option) => option.count > 0)
-            .map((option) => {
-              const label = facet.type === "number" && facet.unit ? `${option.value} ${facet.unit}` : option.value;
-              return <CheckOption key={option.value} label={label} count={option.count} checked={(filters.specs[facet.code] ?? []).includes(option.value)} onChange={() => navigate(withSpec(params, facet.code, option.value))} />;
-            })}
+          {facet.options.map((option) => {
+            const label = facet.type === "number" && facet.unit ? `${option.value} ${facet.unit}` : option.value;
+            return <CheckOption disabled={isPending} key={option.value} label={label} count={option.count} checked={(filters.specs[facet.code] ?? []).includes(option.value)} onChange={() => navigate(withSpec(current, facet.code, option.value))} />;
+          })}
         </FilterSection>
       ))}
 
       <section aria-labelledby="category-filter-stock">
         <FilterTitle id="category-filter-stock">{t("availability")}</FilterTitle>
         <div className="mt-3 flex flex-col gap-2.5">
-          <CheckOption label={t("inStockOnly")} count={data.stock.inStock} checked={filters.inStock} onChange={() => navigate(withStock(params, !filters.inStock))} />
+          <CheckOption disabled={isPending} label={t("inStockOnly")} count={data.stock.inStock} checked={filters.inStock} onChange={() => navigate(withStock(current, !filters.inStock))} />
         </div>
       </section>
     </div>
@@ -94,32 +110,31 @@ function Count({ value }: { value: number }) {
   );
 }
 
-function CheckOption({ label, count, checked, onChange }: { label: string; count: number; checked: boolean; onChange: () => void }) {
+function CheckOption({ label, count, checked, onChange, disabled }: { label: string; count: number; checked: boolean; onChange: () => void; disabled?: boolean }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-      <input type="checkbox" className="filter-control" checked={checked} onChange={onChange} />
+    <label className={cn("flex items-center gap-2 text-sm text-foreground", disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer")}>
+      <input type="checkbox" className="filter-control" checked={checked} onChange={onChange} disabled={disabled} />
       <span className="min-w-0 truncate">{label}</span>
       <Count value={count} />
     </label>
   );
 }
 
-function PriceFilter({ params, data, navigate }: { params: CategoryListingParams; data: CategoryFilterData; navigate: (next: CategoryListingParams) => void }) {
+function PriceFilter({ params, data, navigate, disabled }: { params: CategoryListingParams; data: CategoryFilterData; navigate: (next: CategoryListingParams) => void; disabled?: boolean }) {
   const t = useTranslations("category.detail");
   const groupName = useId();
   const selectedMin = params.filters.minPrice;
   const selectedMax = params.filters.maxPrice;
   const hasPriceFilter = selectedMin != null || selectedMax != null;
-  const visibleRanges = data.priceRanges.filter((range) => range.count > 0);
 
   return (
     <section aria-labelledby="category-filter-price">
       <FilterTitle id="category-filter-price">{t("price")}</FilterTitle>
 
       <div className="mt-3 flex flex-col gap-2.5">
-        <RadioOption name={groupName} label={t("allPrices")} checked={!hasPriceFilter} onChange={() => navigate(withPrice(params, null, null))} />
-        {visibleRanges.map((range) => (
-          <RadioOption key={`${range.min ?? "min"}-${range.max ?? "max"}`} name={groupName} label={priceRangeLabel(range, t)} count={range.count} checked={selectedMin === range.min && selectedMax === range.max} onChange={() => navigate(withPrice(params, range.min, range.max))} />
+        <RadioOption disabled={disabled} name={groupName} label={t("allPrices")} checked={!hasPriceFilter} onChange={() => navigate(withPrice(params, null, null))} />
+        {data.priceRanges.map((range) => (
+          <RadioOption disabled={disabled} key={`${range.min ?? "min"}-${range.max ?? "max"}`} name={groupName} label={priceRangeLabel(range, t)} count={range.count} checked={selectedMin === range.min && selectedMax === range.max} onChange={() => navigate(withPrice(params, range.min, range.max))} />
         ))}
       </div>
     </section>
@@ -136,10 +151,10 @@ function priceRangeLabel(range: CategoryPriceRange, t: ReturnType<typeof useTran
   });
 }
 
-function RadioOption({ name, label, count, checked, onChange }: { name: string; label: string; count?: number; checked: boolean; onChange: () => void }) {
+function RadioOption({ name, label, count, checked, onChange, disabled }: { name: string; label: string; count?: number; checked: boolean; onChange: () => void; disabled?: boolean }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-      <input type="radio" name={name} className="filter-control filter-control-radio" checked={checked} onChange={onChange} />
+    <label className={cn("flex items-center gap-2 text-sm text-foreground", disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer")}>
+      <input type="radio" name={name} className="filter-control filter-control-radio" checked={checked} onChange={onChange} disabled={disabled} />
       <span className="min-w-0 truncate">{label}</span>
       {count != null && <Count value={count} />}
     </label>
