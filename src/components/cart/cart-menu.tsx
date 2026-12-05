@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Minus, Plus, Trash, Warning } from "@phosphor-icons/react/dist/ssr";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { formatPrice } from "@/lib/money";
+import { formatNumber, formatPrice } from "@/lib/money";
 import { MAX_ITEM_QUANTITY, cartCount } from "@/lib/cart/model";
 import { cartActions, useCart } from "@/lib/cart/store";
 import { useProductsByIds } from "@/lib/catalog/use-products-by-ids";
@@ -162,7 +162,7 @@ export function CartMenu({ close }: { close: () => void }) {
                           {name}
                         </Link>
                         <p className="mt-0.5 text-xs font-bold text-primary-text">
-                          <bdi dir="ltr">{formatPrice(product.price)}</bdi>
+                          <bdi dir="ltr">{formatPrice(product.price, locale)}</bdi>
                         </p>
                         {item.quantity > max && <p className="mt-1 text-[11px] leading-4 text-warning-text">{t("stockChanged", { count: max })}</p>}
                       </div>
@@ -182,7 +182,7 @@ export function CartMenu({ close }: { close: () => void }) {
                           <Minus className="h-3.5 w-3.5" aria-hidden />
                         </button>
                         <span className="min-w-5 text-center text-xs font-bold text-foreground" aria-live="polite">
-                          {item.quantity}
+                          {formatNumber(item.quantity, locale)}
                         </span>
                         <button
                           type="button"
@@ -216,7 +216,7 @@ export function CartMenu({ close }: { close: () => void }) {
             {unavailableCount > 0 && <p className="mb-2 text-[11px] leading-5 text-text-muted">{t("partial")}</p>}
             <div className="flex items-center justify-between gap-2 text-sm">
               <span className="text-text-secondary">{t("subtotalWithCount", { count: cartCount(cart) })}</span>
-              <span className="font-extrabold text-primary-text">{loading ? <span aria-hidden>…</span> : <bdi dir="ltr">{formatPrice(subtotal)}</bdi>}</span>
+              <span className="font-extrabold text-primary-text">{loading ? <span aria-hidden>…</span> : <bdi dir="ltr">{formatPrice(subtotal, locale)}</bdi>}</span>
             </div>
             <Link href="/cart" onClick={close} className="gradient-brand mt-3 flex h-11 items-center justify-center rounded-xl text-sm font-bold shadow-sm transition-all duration-150 hover:brightness-110 active:scale-[0.99]">
               {t("viewAndCheckout")}

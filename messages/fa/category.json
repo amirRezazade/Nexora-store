@@ -5,14 +5,14 @@
     "hero": {
       "title": "کشف همه دسته‌بندی‌ها",
       "subtitle": "جدیدترین فناوریها را در تمام دسته‌بندی‌ها کشف کنید",
-      "count": "{count} دسته‌بندی"
+      "count": "{count, number} دسته‌بندی"
     },
     "search": {
       "title": "جستجوی دسته‌بندی‌ها",
       "label": "جستجوی دسته‌بندی‌ها",
       "placeholder": "دسته‌بندی‌ها را جستجو کنید...",
       "clear": "پاک کردن جستجو",
-      "resultCount": "{count} دسته‌بندی برای «{query}» یافت شد",
+      "resultCount": "{count, number} دسته‌بندی برای «{query}» یافت شد",
       "noResultsTitle": "هیچ دسته‌بندی یافت نشد",
       "noResultsHint": "هیچ دسته‌بندی با «{query}» مطابقت ندارد. کلمه دیگری امتحان کنید."
     },
@@ -23,7 +23,7 @@
     "cards": {
       "title": "مرور همه دسته‌بندی‌ها",
       "subtitle": "یک دسته‌بندی را باز کنید تا زیردسته‌ها و تعداد محصولاتش را ببینید",
-      "productCount": "{count} محصول"
+      "productCount": "{count, number} محصول"
     },
     "loading": {
       "title": "در حال بارگذاری دسته‌بندی‌ها…"
@@ -37,7 +37,7 @@
     "errorHint": "دریافت اطلاعات دسته با خطا مواجه شد. لطفاً کمی بعد دوباره تلاش کنید.",
     "retry": "تلاش دوباره",
     "detail": {
-      "productCount": "{count} محصول",
+      "productCount": "{count, number} محصول",
       "filters": "فیلترها",
       "closeFilters": "بستن فیلترها",
       "availability": "موجودی",
@@ -47,8 +47,9 @@
       "allPrices": "همه قیمت‌ها",
       "priceFrom": "از {min}",
       "priceTo": "تا {max}",
+      "priceFromPlus": "{min}+",
       "priceRange": "{min} تا {max}",
-      "resultCount": "{count} محصول",
+      "resultCount": "{count, number} محصول",
       "sortLabel": "مرتب\u200cسازی:",
       "sortNewest": "جدیدترین",
       "sortPriceAsc": "قیمت: کم به زیاد",
@@ -63,7 +64,7 @@
       "pagination": "صفحات محصولات",
       "previous": "قبلی",
       "next": "بعدی",
-      "pageOf": "صفحه {page} از {total}",
+      "pageOf": "صفحه {page, number} از {total, number}",
       "noResultsTitle": "محصولی یافت نشد",
       "noResultsHint": "هیچ محصولی با فیلترهای انتخاب\u200cشده مطابقت ندارد. برخی فیلترها را حذف کنید.",
       "clearFilters": "پاک کردن فیلترها"
@@ -81,11 +82,11 @@
       "articlesSubtitle": "راهنماها و نکات مرتبط با این دسته.",
       "carousel": {
         "productLabel": "اسلایدر محصولات",
-        "productSlide": "محصول {index} از {total}",
+        "productSlide": "محصول {index, number} از {total, number}",
         "brandLabel": "اسلایدر برندها",
-        "brandSlide": "برند {index} از {total}",
+        "brandSlide": "برند {index, number} از {total, number}",
         "articleLabel": "اسلایدر مقاله‌ها",
-        "articleSlide": "مقاله {index} از {total}",
+        "articleSlide": "مقاله {index, number} از {total, number}",
         "previous": "قبلی",
         "next": "بعدی",
         "productHint": "برای جابه‌جایی میان محصولات از کلیدهای جهت‌دار چپ و راست استفاده کنید.",

@@ -1,10 +1,11 @@
 "use client";
 
 import { House, Storefront, Heart, User } from "@phosphor-icons/react/dist/ssr";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { CartIcon } from "@/components/cart/cart-icon";
 import { Link, usePathname } from "@/i18n/navigation";
 import { useCartCount } from "@/lib/cart/store";
+import { formatNumber } from "@/lib/money";
 import { useWishlistCount } from "@/lib/wishlist/store";
 import { isNavLinkActive } from "@/lib/nav-active";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
 export function MobileBottomNav() {
   const t = useTranslations("nav");
   const common = useTranslations("common");
+  const locale = useLocale();
   const pathname = usePathname();
   const cartItems = useCartCount();
   const wishlistItems = useWishlistCount();
@@ -43,10 +45,10 @@ export function MobileBottomNav() {
           const count = counts[href] ?? 0;
           return (
             <li key={href} className="flex-1">
-              <Link href={href} aria-current={active ? "page" : undefined} aria-label={count > 0 ? `${label} (${count})` : label} className="flex flex-col items-center gap-1 py-2">
+              <Link href={href} aria-current={active ? "page" : undefined} aria-label={count > 0 ? `${label} (${formatNumber(count, locale)})` : label} className="flex flex-col items-center gap-1 py-2">
                 <span className={cn("relative flex h-7 w-11 items-center justify-center rounded-full transition-colors duration-150", active ? "bg-icon-surface text-primary-text" : "text-text-muted")}>
                   <Icon className={href === "/cart" ? "size-[18px] sm:size-5 shrink-0" : "h-[18px] w-[18px]"} weight={active ? "bold" : "regular"} aria-hidden />
-                  {count > 0 && <span className="cart-badge absolute -top-1.5 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-soft px-1 text-[9px] font-bold text-primary-text ring-2 ring-surface">{count > 99 ? "99+" : count}</span>}
+                  {count > 0 && <span className="cart-badge absolute -top-1.5 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-soft px-1 text-[9px] font-bold text-primary-text ring-2 ring-surface">{count > 99 ? "99+" : formatNumber(count, locale)}</span>}
                 </span>
                 <span className={cn("text-[10px] font-medium leading-none", active ? "font-semibold text-primary-text" : "text-text-muted")}>{label}</span>
               </Link>

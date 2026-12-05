@@ -1,11 +1,11 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useCategoryFilterUi } from "./category-filter-ui";
 import { buildCategoryHref, withBrand, withPrice, withSpec, withStock, type CategoryListingParams } from "@/lib/category-page/params";
-import { formatPrice } from "@/lib/money";
+import { formatNumber, formatPrice } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { CategoryPageData, CategoryPriceRange } from "@/server/dal/category-page";
 
@@ -30,6 +30,7 @@ export interface CategoryFiltersProps {
  */
 export function CategoryFilters({ slug, params, data, onNavigate }: CategoryFiltersProps) {
   const t = useTranslations("category.detail");
+  const locale = useLocale();
   const router = useRouter();
   const { isPending, runTransition } = useCategoryFilterUi();
   const { filters: serverFilters } = params;
@@ -69,7 +70,8 @@ export function CategoryFilters({ slug, params, data, onNavigate }: CategoryFilt
       {data.filters.map((facet) => (
         <FilterSection key={facet.code} title={facet.name} id={`category-filter-${facet.code}`}>
           {facet.options.map((option) => {
-            const label = facet.type === "number" && facet.unit ? `${option.value} ${facet.unit}` : option.value;
+            const numeric = Number(option.value);
+            const label = facet.type === "number" && facet.unit ? `${Number.isFinite(numeric) ? formatNumber(numeric, locale) : option.value} ${facet.unit}` : option.value;
             return <CheckOption disabled={isPending} key={option.value} label={label} count={option.count} checked={(filters.specs[facet.code] ?? []).includes(option.value)} onChange={() => navigate(withSpec(current, facet.code, option.value))} />;
           })}
         </FilterSection>
@@ -103,9 +105,10 @@ function FilterSection({ id, title, children }: { id: string; title: string; chi
 }
 
 function Count({ value }: { value: number }) {
+  const locale = useLocale();
   return (
     <span className="shrink-0 text-xs tabular-nums text-text-muted" dir="ltr">
-      ({value})
+      ({formatNumber(value, locale)})
     </span>
   );
 }
@@ -122,6 +125,7 @@ function CheckOption({ label, count, checked, onChange, disabled }: { label: str
 
 function PriceFilter({ params, data, navigate, disabled }: { params: CategoryListingParams; data: CategoryFilterData; navigate: (next: CategoryListingParams) => void; disabled?: boolean }) {
   const t = useTranslations("category.detail");
+  const locale = useLocale();
   const groupName = useId();
   const selectedMin = params.filters.minPrice;
   const selectedMax = params.filters.maxPrice;
@@ -134,20 +138,21 @@ function PriceFilter({ params, data, navigate, disabled }: { params: CategoryLis
       <div className="mt-3 flex flex-col gap-2.5">
         <RadioOption disabled={disabled} name={groupName} label={t("allPrices")} checked={!hasPriceFilter} onChange={() => navigate(withPrice(params, null, null))} />
         {data.priceRanges.map((range) => (
-          <RadioOption disabled={disabled} key={`${range.min ?? "min"}-${range.max ?? "max"}`} name={groupName} label={priceRangeLabel(range, t)} count={range.count} checked={selectedMin === range.min && selectedMax === range.max} onChange={() => navigate(withPrice(params, range.min, range.max))} />
+          <RadioOption disabled={disabled} key={`${range.min ?? "min"}-${range.max ?? "max"}`} name={groupName} label={priceRangeLabel(range, t, locale)} count={range.count} checked={selectedMin === range.min && selectedMax === range.max} onChange={() => navigate(withPrice(params, range.min, range.max))} />
         ))}
       </div>
     </section>
   );
 }
 
-function priceRangeLabel(range: CategoryPriceRange, t: ReturnType<typeof useTranslations>): string {
+function priceRangeLabel(range: CategoryPriceRange, t: ReturnType<typeof useTranslations>, locale: string): string {
   if (range.min == null && range.max == null) return t("allPrices");
-  if (range.min == null) return t("priceTo", { max: formatPrice((range.max ?? 0) / 100) });
-  if (range.max == null) return t("priceFrom", { min: formatPrice(range.min / 100) });
+  // بازهٔ بدون کران پایین از صفر نمایش داده می‌شود؛ آخرین بازه هم فقط «قیمت +» است.
+  if (range.min == null) return t("priceRange", { min: formatPrice(0, locale), max: formatPrice((range.max ?? 0) / 100, locale) });
+  if (range.max == null) return t("priceFromPlus", { min: formatPrice(range.min / 100, locale) });
   return t("priceRange", {
-    min: formatPrice(range.min / 100),
-    max: formatPrice(range.max / 100),
+    min: formatPrice(range.min / 100, locale),
+    max: formatPrice(range.max / 100, locale),
   });
 }
 

@@ -180,7 +180,7 @@ export function CategoriesDropdown({ data }: { data: CategoryMenuData }) {
                       {menuProductName(data.topDeal, locale)}
                     </Link>
                     <p className="text-sm font-bold text-primary-text">
-                      <bdi dir="ltr">{formatPrice(data.topDeal.price)}</bdi>
+                      <bdi dir="ltr">{formatPrice(data.topDeal.price, locale)}</bdi>
                     </p>
                     <span className="w-fit rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-white">
                       {t("dealDiscount", {

@@ -5,7 +5,7 @@ import { ImageSquare, Star } from "@phosphor-icons/react/dist/ssr";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { cartActions, useCartQuantity } from "@/lib/cart/store";
-import { discountPercent, formatPrice } from "@/lib/money";
+import { discountPercent, formatNumber, formatPrice, formatRating } from "@/lib/money";
 import { useNotify } from "@/lib/notifications/use-notify";
 import { cn } from "@/lib/utils";
 import { useIsWishlisted, wishlistActions } from "@/lib/wishlist/store";
@@ -60,7 +60,7 @@ export function ProductCard({ product, locale, sizes, rating, reviewCount, force
       <div className="relative shrink-0 overflow-hidden bg-transparent aspect-[4/3]">
         {!forceNewBadge && discount > 0 && (
           <span title={t("discountLabel", { percent: discount })} className="absolute start-2 top-2 z-20 rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-extrabold leading-4 text-white shadow-sm">
-            <bdi dir="ltr">-{discount}%</bdi>
+            <bdi dir="ltr">-{formatNumber(discount, locale)}%</bdi>
           </span>
         )}
 
@@ -89,17 +89,17 @@ export function ProductCard({ product, locale, sizes, rating, reviewCount, force
         </h3>
 
         {showRating && (
-          <div aria-label={t("ratingLabel", { rating: resolvedRating.toFixed(1) })} className="mt-1 flex items-center gap-1">
+          <div aria-label={t("ratingLabel", { rating: formatRating(resolvedRating, locale) })} className="mt-1 flex items-center gap-1">
             <span className="flex items-center gap-0.5 text-brand-500" aria-hidden>
               {Array.from({ length: 5 }, (_, index) => (
                 <Star key={index} weight="fill" className="size-2.5" />
               ))}
             </span>
             <span dir="ltr" className="text-[10px] font-semibold tabular-nums text-foreground">
-              {resolvedRating.toFixed(1)}
+              {formatRating(resolvedRating, locale)}
             </span>
             <span className="text-[10px] text-text-muted">
-              ({resolvedReviewCount.toLocaleString(locale === "fa" ? "fa-IR" : "en-US")} {t("reviews")})
+              ({formatNumber(resolvedReviewCount, locale)} {t("reviews")})
             </span>
           </div>
         )}
@@ -107,14 +107,14 @@ export function ProductCard({ product, locale, sizes, rating, reviewCount, force
         <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
           <span className="text-[13px] font-extrabold text-foreground sm:text-[15px]">
             <bdi dir="ltr" className="whitespace-nowrap">
-              {formatPrice(product.price)}
+              {formatPrice(product.price, locale)}
             </bdi>
           </span>
 
           {product.compareAtPrice != null && (
             <span className="text-[10.5px] font-medium text-text-muted sm:text-[11px]">
               <bdi dir="ltr" className="whitespace-nowrap">
-                {formatPrice(product.compareAtPrice)}
+                {formatPrice(product.compareAtPrice, locale)}
               </bdi>
             </span>
           )}

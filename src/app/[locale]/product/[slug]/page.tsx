@@ -148,7 +148,7 @@ export default async function ProductPage({
           <div className="rounded-2xl border border-border bg-surface p-5">
             <p className="text-xs font-medium text-text-muted">{t("priceLabel")}</p>
             <p className="mt-1 text-2xl font-extrabold text-primary-text">
-              <bdi dir="ltr">{formatPrice(product.price)}</bdi>
+              <bdi dir="ltr">{formatPrice(product.price, locale)}</bdi>
             </p>
           </div>
 

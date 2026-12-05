@@ -139,7 +139,7 @@ export function WishlistMenu({ close }: { close: () => void }) {
                           {name}
                         </Link>
                         <p className="mt-0.5 text-xs font-bold text-primary-text">
-                          <bdi dir="ltr">{formatPrice(product.price)}</bdi>
+                          <bdi dir="ltr">{formatPrice(product.price, locale)}</bdi>
                         </p>
                         <p className={cn("mt-0.5 flex items-center gap-1 text-[11px] font-medium", inStock ? "text-success-text" : "text-error-text")}>
                           <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />

@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useState, useTransition, type ReactNode } from "react";
 import { Funnel } from "@phosphor-icons/react/dist/ssr";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatNumber } from "@/lib/money";
 
 interface CategoryFilterUiValue {
   open: boolean;
@@ -34,6 +35,7 @@ export function useCategoryFilterUi(): CategoryFilterUiValue {
 /** دکمهٔ فیلتر موبایل — کنار مرتب‌سازی در نوار ابزار. */
 export function CategoryFilterTrigger({ count }: { count: number }) {
   const t = useTranslations("category.detail");
+  const locale = useLocale();
   const { open, setOpen } = useCategoryFilterUi();
 
   return (
@@ -42,7 +44,7 @@ export function CategoryFilterTrigger({ count }: { count: number }) {
       <span>{t("filters")}</span>
       {count > 0 && (
         <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold leading-5 text-white" dir="ltr">
-          {count}
+          {formatNumber(count, locale)}
         </span>
       )}
     </button>

@@ -84,7 +84,7 @@ export function ProductGrid({
                 )}
               </h2>
               <span className="mt-auto text-sm font-bold text-primary-text">
-                <bdi dir="ltr">{formatPrice(product.price)}</bdi>
+                <bdi dir="ltr">{formatPrice(product.price, locale)}</bdi>
               </span>
               <ProductActions productId={product.id} productName={name} stock={product.stock} />
             </div>

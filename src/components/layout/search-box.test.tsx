@@ -236,7 +236,7 @@ describe("SearchBox", () => {
 
     expect(screen.getByText("First")).toBeInTheDocument();
     expect(screen.getByText("Brand")).toBeInTheDocument();
-    expect(screen.getByText("$118.00")).toBeInTheDocument();
+    expect(screen.getByText(/۱۱۸/)).toBeInTheDocument();
     expect(screen.getByText("viewAllResultsFor:la")).toBeInTheDocument();
   });
 

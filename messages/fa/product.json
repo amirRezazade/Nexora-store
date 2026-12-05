@@ -4,7 +4,7 @@
     "inStock": "موجود در انبار",
     "outOfStock": "ناموجود",
     "new": "جدید",
-    "discountLabel": "{percent}٪ تخفیف",
+    "discountLabel": "{percent, number}٪ تخفیف",
     "ratingLabel": "امتیاز {rating} از ۵",
     "reviews": "نظر",
     "priceLabel": "قیمت",

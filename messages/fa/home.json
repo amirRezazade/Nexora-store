@@ -9,8 +9,8 @@
     "hero": {
       "hiddenTitle": "نکسورا — تکنولوژی و لایف‌استایل، یک‌جا",
       "carouselLabel": "پیشنهادهای ویژهٔ نکسورا",
-      "slideLabel": "اسلاید {index} از {total}",
-      "goToSlide": "رفتن به اسلاید {index}",
+      "slideLabel": "اسلاید {index, number} از {total, number}",
+      "goToSlide": "رفتن به اسلاید {index, number}",
       "badge": "پیشنهادهای بزرگ این هفته"
     },
     "promoBanners": {
@@ -39,7 +39,7 @@
       "title": "خرید بر اساس دسته‌بندی",
       "subtitle": "دسته‌بندی‌های اصلی را مرور کنید و سریعتر به محصول موردنظر برسید.",
       "carouselLabel": "خرید بر اساس دسته‌بندی",
-      "slideLabel": "دسته‌بندی {index} از {total}",
+      "slideLabel": "دسته‌بندی {index, number} از {total, number}",
       "keyboardHint": "برای جابهجی میان دسته‌بندی‌ها از کلیدهای جهتدار چپ و راست استفاده کنید.",
       "viewAll": "مشاهده همه دسته‌بندی‌ها"
     },
@@ -49,14 +49,14 @@
       "description": "چند محصول پرفروش با قیمت محدود؛ تا پایان شمارش معکوس فرصت خرید دارید.",
       "primaryCta": "مشاهده همه پیشنهادها",
       "endsIn": "باقی‌مانده",
-      "countdownLabel": "{days} روز، {hours} ساعت، {minutes} دقیقه و {seconds} ثانیه باقی مانده",
+      "countdownLabel": "{days, number} روز، {hours, number} ساعت، {minutes, number} دقیقه و {seconds, number} ثانیه باقی مانده",
       "countdownPending": "در حال محاسبهٔ زمان باقی مانده",
       "days": "روز",
       "hours": "ساعت",
       "minutes": "دقیقه",
       "seconds": "ثانیه",
       "carouselLabel": "پیشنهاد‌های امروز",
-      "slideLabel": "پیشنهاد {index} از {total}",
+      "slideLabel": "پیشنهاد {index, number} از {total, number}",
       "previous": "پیشنهاد قبلی",
       "next": "پیشنهاد بعدی",
       "keyboardHint": "برای جابه‌جایی میان پیشنهادها از کلیدهای جهت‌دار چپ و راست استفاده کنید."
@@ -65,7 +65,7 @@
       "title": "محصولات منتخب",
       "subtitle": "گلچینی از محصولات محبوب در دسته‌بندی‌های پرتردد.",
       "carouselLabel": "محصولات منتخب",
-      "slideLabel": "محصول {index} از {total}",
+      "slideLabel": "محصول {index, number} از {total, number}",
       "previous": "محصولات قبلی",
       "next": "محصولات بعدی",
       "keyboardHint": "برای جابه‌جایی میان محصولات از کلیدهای جهت‌دار چپ و راست استفاده کنید.",
@@ -78,7 +78,7 @@
       "subtitle": "محصولاتی که این روزها بیشتر از همه خریداری می‌شوند.",
       "viewAll": "مشاهده همه محصولات",
       "carouselLabel": "محصولات پرفروش",
-      "slideLabel": "محصول {index} از {total}",
+      "slideLabel": "محصول {index, number} از {total, number}",
       "previous": "محصولات قبلی",
       "next": "محصولات بعدی",
       "keyboardHint": "برای جابه‌جایی میان محصولات از کلیدهای جهت‌دار چپ و راست استفاده کنید."
@@ -88,7 +88,7 @@
       "subtitle": "تازه‌ترین محصولاتی که به فروشگاه اضافه شده‌اند.",
       "viewAll": "مشاهده همه محصولات",
       "carouselLabel": "محصولات جدید",
-      "slideLabel": "محصول {index} از {total}",
+      "slideLabel": "محصول {index, number} از {total, number}",
       "previous": "محصولات قبلی",
       "next": "محصولات بعدی",
       "keyboardHint": "برای جابه‌جایی میان محصولات از کلیدهای جهت‌دار چپ و راست استفاده کنید."
@@ -98,7 +98,7 @@
       "subtitle": "محصولات برندهای مورد اعتمادتان را کشف کنید.",
       "viewAll": "مشاهده همه برندها",
       "carouselLabel": "برندهای منتخب",
-      "slideLabel": "برند {index} از {total}",
+      "slideLabel": "برند {index, number} از {total, number}",
       "keyboardHint": "برای جابه\u200cجایی میان برندها از کلیدهای جهت\u200cدار چپ و راست استفاده کنید."
     },
     "articles": {
@@ -106,9 +106,9 @@
       "subtitle": "راهنماها و نکات از تیم نکسورا.",
       "viewAll": "مشاهده همه مقاله‌ها",
       "readMore": "بیشتر بخوانید",
-      "articleLabel": "مقاله {index} از {total}",
+      "articleLabel": "مقاله {index, number} از {total, number}",
       "carouselLabel": "اسلایدر مقالهها",
-      "slideLabel": "مقاله {index} از {total}",
+      "slideLabel": "مقاله {index, number} از {total, number}",
       "previous": "مقاله قبلی",
       "next": "مقاله بعدی",
       "keyboardHint": "برای جابهجایی میان مقالهها از کلیدهای جهتدار چپ و راست استفاده کنید."

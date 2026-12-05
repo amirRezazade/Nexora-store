@@ -453,7 +453,7 @@ function SearchBoxController({
                                 </>
                               )}
                               <span className="shrink-0 font-semibold text-primary-text">
-                                {formatPrice(suggestion.price)}
+                                {formatPrice(suggestion.price, locale)}
                               </span>
                             </span>
                           </span>

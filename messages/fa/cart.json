@@ -2,7 +2,7 @@
   "cart": {
     "panelTitle": "سبد خرید",
     "panelLabel": "پیش‌نمایش سبد خرید",
-    "itemsCount": "{count} قلم",
+    "itemsCount": "{count, number} قلم",
     "empty": "سبد خرید شما خالی است",
     "emptyHint": "از فروشگاه محصولی را انتخاب کنید و به سبد اضافه کنید.",
     "browse": "ادامه‌ی خرید",
@@ -19,16 +19,16 @@
     "decrease": "کاهش تعداد",
     "increase": "افزایش تعداد",
     "maxReached": "به حداکثر تعداد موجود رسیده‌اید",
-    "stockChanged": "فقط {count} عدد باقی مانده است.",
+    "stockChanged": "فقط {count, number} عدد باقی مانده است.",
     "subtotal": "جمع سبد",
-    "subtotalWithCount": "جمع سبد ({count} مورد)",
+    "subtotalWithCount": "جمع سبد ({count, number} مورد)",
     "viewCart": "مشاهده‌ی سبد",
     "checkout": "تکمیل خرید",
     "viewAndCheckout": "مشاهده و تکمیل خرید",
-    "moreItems": "{count} قلم دیگر",
+    "moreItems": "{count, number} قلم دیگر",
     "addToCart": "افزودن به سبد",
     "addToCartShort": "افزودن",
-    "inCartShort": "{count} در سبد",
+    "inCartShort": "{count, number} در سبد",
     "outOfStock": "ناموجود"
   }
 }

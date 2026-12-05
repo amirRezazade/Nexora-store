@@ -47,6 +47,7 @@
       "allPrices": "All prices",
       "priceFrom": "From {min}",
       "priceTo": "Up to {max}",
+      "priceFromPlus": "{min}+",
       "priceRange": "{min} – {max}",
       "resultCount": "{count, plural, one {# product} other {# products}}",
       "sortLabel": "Sort by",

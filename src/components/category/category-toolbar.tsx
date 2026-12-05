@@ -1,6 +1,6 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { activeFilterCount, buildCategoryHref, clearCategoryFilters, withBrand, withPrice, withSpec, withStock, type CategoryListingParams } from "@/lib/category-page/params";
-import { formatPrice } from "@/lib/money";
+import { formatNumber, formatPrice } from "@/lib/money";
 import { CategoryActiveFilters, type ActiveFilterChip } from "./category-active-filters";
 import type { CategoryFilterData } from "./category-filters";
 import { CategoryFilterTrigger } from "./category-filter-ui";
@@ -13,6 +13,7 @@ import { CategorySortSelect } from "./category-sort-select";
  */
 export async function CategoryToolbar({ slug, params, data, total }: { slug: string; params: CategoryListingParams; data: CategoryFilterData; total: number }) {
   const t = await getTranslations("category.detail");
+  const locale = await getLocale();
   const { filters } = params;
   const chips: ActiveFilterChip[] = [];
 
@@ -28,7 +29,8 @@ export async function CategoryToolbar({ slug, params, data, total }: { slug: str
   for (const [code, values] of Object.entries(filters.specs)) {
     const facet = data.filters.find((item) => item.code === code);
     for (const value of values) {
-      const optionLabel = facet?.type === "number" && facet.unit ? `${value} ${facet.unit}` : value;
+      const numeric = Number(value);
+      const optionLabel = facet?.type === "number" && facet.unit ? `${Number.isFinite(numeric) ? formatNumber(numeric, locale) : value} ${facet.unit}` : value;
       chips.push({
         key: `spec-${code}-${value}`,
         label: t("specFilter", { name: facet?.name ?? code, value: optionLabel }),
@@ -49,7 +51,7 @@ export async function CategoryToolbar({ slug, params, data, total }: { slug: str
     const min = filters.minPrice ?? data.priceRange.minCents;
     const max = filters.maxPrice ?? data.priceRange.maxCents;
     // با نتیجهٔ خالی، کران‌های RPC null هستند؛ چیپ باید همان انتخاب کاربر را نشان دهد.
-    const label = min != null && max != null ? t("priceFilter", { min: formatPrice(min / 100), max: formatPrice(max / 100) }) : min != null ? t("priceFrom", { min: formatPrice(min / 100) }) : t("priceTo", { max: formatPrice((max ?? 0) / 100) });
+    const label = min != null && max != null ? t("priceFilter", { min: formatPrice(min / 100, locale), max: formatPrice(max / 100, locale) }) : min != null ? t("priceFrom", { min: formatPrice(min / 100, locale) }) : t("priceTo", { max: formatPrice((max ?? 0) / 100, locale) });
     chips.push({
       key: "price",
       label,

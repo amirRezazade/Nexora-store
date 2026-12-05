@@ -2,7 +2,7 @@
   "wishlist": {
     "panelTitle": "علاقه‌مندی‌ها",
     "panelLabel": "پیش‌نمایش علاقه‌مندی‌ها",
-    "itemsCount": "{count} کالا",
+    "itemsCount": "{count, number} کالا",
     "empty": "فهرست علاقه‌مندی‌های شما خالی است",
     "emptyHint": "محصولاتی را که دوست دارید ذخیره کنید تا اینجا بمانند.",
     "browse": "مشاهده‌ی محصولات",
@@ -16,7 +16,7 @@
     "addToCart": "افزودن به سبد",
     "addToCartShort": "افزودن",
     "viewWishlist": "مشاهده‌ی علاقه‌مندی‌ها",
-    "moreItems": "{count} کالای دیگر",
+    "moreItems": "{count, number} کالای دیگر",
     "addToWishlist": "افزودن به علاقه‌مندی‌ها",
     "removeFromWishlist": "حذف از علاقه‌مندی‌ها",
     "inWishlist": "در علاقه‌مندی‌ها",
