@@ -194,7 +194,7 @@ async function CategoryListingSection({ slug, locale, searchParams }: { slug: st
       <div className="grid gap-8 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:gap-10">
         <CategoryFiltersPanel slug={slug} params={parsed} data={filterData} count={activeFilterCount(parsed.filters)} />
 
-        <section aria-labelledby="category-detail-hero-title" className="min-w-0">
+        <section aria-labelledby="category-detail-hero-title" className="flex min-w-0 flex-col">
           <CategoryToolbar slug={slug} params={parsed} data={filterData} total={data.total} />
 
           <CategoryProductsPending>

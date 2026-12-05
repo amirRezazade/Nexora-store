@@ -12,11 +12,12 @@ export function CategoryProductsPending({ children }: { children: ReactNode }) {
 
   return (
     <div
+      id="category-products"
       aria-busy={isPending || undefined}
       className={
         isPending
-          ? "pointer-events-none select-none opacity-60 transition-opacity"
-          : "transition-opacity"
+          ? "flex flex-1 scroll-mt-32 flex-col pointer-events-none select-none opacity-60 transition-opacity"
+          : "flex flex-1 scroll-mt-32 flex-col transition-opacity"
       }
     >
       {children}

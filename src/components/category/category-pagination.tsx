@@ -1,73 +1,36 @@
-import { getTranslations } from "next-intl/server";
-import { CaretLeft, CaretRight } from "@phosphor-icons/react/dist/ssr";
-import { Link } from "@/i18n/navigation";
-import {
-  buildCategoryHref,
-  withPage,
-  type CategoryListingParams,
-} from "@/lib/category-page/params";
-import { cn } from "@/lib/utils";
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
+import { Pagination } from "@/components/shared/pagination";
+import { buildCategoryHref, withPage, type CategoryListingParams } from "@/lib/category-page/params";
+import { useCategoryFilterUi } from "./category-filter-ui";
 
 /**
- * صفحهبندی محصولات دسته — لینک واقعی با پارامتر page در URL.
- * تمام فیلترها و ترتیب فعلی در لینک حفظ میشوند و بدون JS کار میکند.
+ * آداپتر صفحه‌بندی فهرست دسته: پارامترهای فعلی فیلتر/ترتیب را در لینک حفظ
+ * می‌کند، ناوبری را داخل transition مشترک فیلترها می‌برد (لیست نیمه‌شفاف و
+ * غیرفعال می‌شود) و صفحه را به بالای لیست محصولات اسکرول می‌کند.
  */
-export async function CategoryPagination({
-  slug,
-  params,
-  totalPages,
-}: {
-  slug: string;
-  params: CategoryListingParams;
-  totalPages: number;
-}) {
-  if (totalPages <= 1) return null;
-
-  const t = await getTranslations("category.detail");
-  const { page } = params;
-  const hasPrev = page > 1;
-  const hasNext = page < totalPages;
-
-  const linkClass =
-    "inline-flex h-11 items-center gap-1 rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-foreground transition-colors hover:border-border-strong hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+export function CategoryPagination({ slug, params, totalPages }: { slug: string; params: CategoryListingParams; totalPages: number }) {
+  const t = useTranslations("category.detail");
+  const router = useRouter();
+  const { isPending, runTransition } = useCategoryFilterUi();
 
   return (
-    <nav aria-label={t("pagination")} className="mt-8 flex items-center justify-center gap-3">
-      {hasPrev ? (
-        <Link
-          href={buildCategoryHref(slug, withPage(params, page - 1))}
-          rel="prev"
-          className={linkClass}
-        >
-          <CaretLeft className="size-4 rtl:rotate-180" aria-hidden />
-          {t("previous")}
-        </Link>
-      ) : (
-        <span className={cn(linkClass, "pointer-events-none opacity-60")} aria-disabled>
-          <CaretLeft className="size-4 rtl:rotate-180" aria-hidden />
-          {t("previous")}
-        </span>
-      )}
-
-      <span className="text-sm tabular-nums text-text-muted">
-        {t("pageOf", { page, total: totalPages })}
-      </span>
-
-      {hasNext ? (
-        <Link
-          href={buildCategoryHref(slug, withPage(params, page + 1))}
-          rel="next"
-          className={linkClass}
-        >
-          {t("next")}
-          <CaretRight className="size-4 rtl:rotate-180" aria-hidden />
-        </Link>
-      ) : (
-        <span className={cn(linkClass, "pointer-events-none opacity-60")} aria-disabled>
-          {t("next")}
-          <CaretRight className="size-4 rtl:rotate-180" aria-hidden />
-        </span>
-      )}
-    </nav>
+    <Pagination
+      page={params.page}
+      totalPages={totalPages}
+      hrefForPage={(page) => buildCategoryHref(slug, withPage(params, page))}
+      labels={{
+        navigation: t("pagination"),
+        previous: t("previous"),
+        next: t("next"),
+        pageOf: (page, total) => t("pageOf", { page, total }),
+      }}
+      isPending={isPending}
+      scrollTargetId="category-products"
+      onNavigate={(href) => runTransition(() => router.replace(href, { scroll: false }))}
+      className="mt-auto pt-8"
+    />
   );
 }
