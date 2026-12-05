@@ -233,6 +233,46 @@
   scrollbar-width: none;
   -ms-overflow-style: none; /* IE و Edge قدیمی */
 }
+
+/* ─────────────────────────────────────────────
+   اسکرول‌بار سفارشی — باریک، گرد و هم‌خوان با توکن‌های تم.
+   رنگ thumb از border-strong می‌آید و با هاور به نارنجی برند می‌رسد.
+   ───────────────────────────────────────────── */
+/* فایرفاکس — چون تنظیم scrollbar-width در کرومیوم، استایل‌های پورتال زیر را
+   نادیده می‌گیرد؛ این بلوک فقط در فایرفاکس اعمال می‌شود. */
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  /* border شفاف + background-clip: thumb باریک‌تر از شیار دیده می‌شود. */
+  background-color: var(--border-strong);
+  background-clip: content-box;
+  border: 2px solid transparent;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--primary);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 .gradient-brand {
   background-image: linear-gradient(var(--gradient-brand-direction) in oklab, var(--gradient-brand-from), var(--gradient-brand-via), var(--gradient-brand-to));
   color: var(--gradient-brand-foreground);
