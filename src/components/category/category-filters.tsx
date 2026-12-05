@@ -1,12 +1,12 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { useCategoryFilterUi } from "./category-filter-ui";
+import { CheckOption, FilterSection, FilterTitle, RadioOption, priceRangeLabel } from "@/components/shared/filter-controls";
+import { useFilterUi } from "@/components/shared/filter-ui";
 import { buildCategoryHref, withBrand, withPrice, withSpec, withStock, type CategoryListingParams } from "@/lib/category-page/params";
-import { formatNumber, formatPrice } from "@/lib/money";
-import { cn } from "@/lib/utils";
+import { formatNumber } from "@/lib/money";
 import type { CategoryPageData, CategoryPriceRange } from "@/server/dal/category-page";
 
 export type CategoryFilterData = Pick<CategoryPageData, "filters" | "brands" | "stock" | "priceRange"> & {
@@ -32,7 +32,7 @@ export function CategoryFilters({ slug, params, data, onNavigate }: CategoryFilt
   const t = useTranslations("category.detail");
   const locale = useLocale();
   const router = useRouter();
-  const { isPending, runTransition } = useCategoryFilterUi();
+  const { isPending, runTransition } = useFilterUi();
   const { filters: serverFilters } = params;
 
   /**
@@ -87,42 +87,6 @@ export function CategoryFilters({ slug, params, data, onNavigate }: CategoryFilt
   );
 }
 
-function FilterTitle({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <h3 id={id} className="text-sm font-bold text-foreground">
-      {children}
-    </h3>
-  );
-}
-
-function FilterSection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id}>
-      <FilterTitle id={id}>{title}</FilterTitle>
-      <div className="mt-3 flex flex-col gap-2.5">{children}</div>
-    </section>
-  );
-}
-
-function Count({ value }: { value: number }) {
-  const locale = useLocale();
-  return (
-    <span className="shrink-0 text-xs tabular-nums text-text-muted" dir="ltr">
-      ({formatNumber(value, locale)})
-    </span>
-  );
-}
-
-function CheckOption({ label, count, checked, onChange, disabled }: { label: string; count: number; checked: boolean; onChange: () => void; disabled?: boolean }) {
-  return (
-    <label className={cn("flex items-center gap-2 text-sm text-foreground", disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer")}>
-      <input type="checkbox" className="filter-control" checked={checked} onChange={onChange} disabled={disabled} />
-      <span className="min-w-0 truncate">{label}</span>
-      <Count value={count} />
-    </label>
-  );
-}
-
 function PriceFilter({ params, data, navigate, disabled }: { params: CategoryListingParams; data: CategoryFilterData; navigate: (next: CategoryListingParams) => void; disabled?: boolean }) {
   const t = useTranslations("category.detail");
   const locale = useLocale();
@@ -142,26 +106,5 @@ function PriceFilter({ params, data, navigate, disabled }: { params: CategoryLis
         ))}
       </div>
     </section>
-  );
-}
-
-function priceRangeLabel(range: CategoryPriceRange, t: ReturnType<typeof useTranslations>, locale: string): string {
-  if (range.min == null && range.max == null) return t("allPrices");
-  // بازهٔ بدون کران پایین از صفر نمایش داده می‌شود؛ آخرین بازه هم فقط «قیمت +» است.
-  if (range.min == null) return t("priceRange", { min: formatPrice(0, locale), max: formatPrice((range.max ?? 0) / 100, locale) });
-  if (range.max == null) return t("priceFromPlus", { min: formatPrice(range.min / 100, locale) });
-  return t("priceRange", {
-    min: formatPrice(range.min / 100, locale),
-    max: formatPrice(range.max / 100, locale),
-  });
-}
-
-function RadioOption({ name, label, count, checked, onChange, disabled }: { name: string; label: string; count?: number; checked: boolean; onChange: () => void; disabled?: boolean }) {
-  return (
-    <label className={cn("flex items-center gap-2 text-sm text-foreground", disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer")}>
-      <input type="radio" name={name} className="filter-control filter-control-radio" checked={checked} onChange={onChange} disabled={disabled} />
-      <span className="min-w-0 truncate">{label}</span>
-      {count != null && <Count value={count} />}
-    </label>
   );
 }

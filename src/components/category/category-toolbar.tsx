@@ -1,9 +1,9 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { activeFilterCount, buildCategoryHref, clearCategoryFilters, withBrand, withPrice, withSpec, withStock, type CategoryListingParams } from "@/lib/category-page/params";
+import { FilterTrigger } from "@/components/shared/filter-ui";
+import { CATEGORY_SORTS, activeFilterCount, buildCategoryHref, clearCategoryFilters, withBrand, withPrice, withSpec, withStock, withSort, type CategoryListingParams, type CategorySort } from "@/lib/category-page/params";
 import { formatNumber, formatPrice } from "@/lib/money";
 import { CategoryActiveFilters, type ActiveFilterChip } from "./category-active-filters";
 import type { CategoryFilterData } from "./category-filters";
-import { CategoryFilterTrigger } from "./category-filter-ui";
 import { CategorySortSelect } from "./category-sort-select";
 
 /**
@@ -16,6 +16,7 @@ export async function CategoryToolbar({ slug, params, data, total }: { slug: str
   const locale = await getLocale();
   const { filters } = params;
   const chips: ActiveFilterChip[] = [];
+  const sortHrefs = Object.fromEntries(CATEGORY_SORTS.map((sort) => [sort, buildCategoryHref(slug, withSort(params, sort))])) as Record<CategorySort, string>;
 
   for (const brandSlug of filters.brands) {
     const brand = data.brands.find((item) => item.slug === brandSlug);
@@ -66,8 +67,8 @@ export async function CategoryToolbar({ slug, params, data, total }: { slug: str
           {t("resultCount", { count: total })}
         </p>
         <div className="grow xs:grow-0 flex flex-wrap items-center justify-between gap-2">
-          <CategoryFilterTrigger count={activeFilterCount(filters)} />
-          <CategorySortSelect slug={slug} params={params} />
+          <FilterTrigger count={activeFilterCount(filters)} label={t("filters")} panelId="category-filters-panel" />
+          <CategorySortSelect params={params} sortHrefs={sortHrefs} />
         </div>
       </div>
 

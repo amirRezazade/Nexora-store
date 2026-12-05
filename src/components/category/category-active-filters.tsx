@@ -3,8 +3,8 @@
 import { X } from "@phosphor-icons/react/dist/ssr";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
+import { useFilterUi } from "@/components/shared/filter-ui";
 import { cn } from "@/lib/utils";
-import { useCategoryFilterUi } from "./category-filter-ui";
 
 export interface ActiveFilterChip {
   key: string;
@@ -27,7 +27,7 @@ export function CategoryActiveFilters({
 }) {
   const t = useTranslations("category.detail");
   const router = useRouter();
-  const { isPending, runTransition } = useCategoryFilterUi();
+  const { isPending, runTransition } = useFilterUi();
 
   if (chips.length === 0) return null;
 

@@ -59,7 +59,7 @@ const brandSchema = z.object({
   count: z.number().int().nonnegative(),
 });
 
-const productSchema = z.object({
+export const productSchema = z.object({
   slug: z.string(),
   name: z.string(),
   brand: nullableString,

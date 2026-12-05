@@ -1,12 +1,13 @@
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Package, Warning } from "@phosphor-icons/react/dist/ssr";
 import { Link } from "@/i18n/navigation";
+import { StateCard, stateLinkClass } from "@/components/shared/state-card";
 import { CategoryDetailHero } from "@/components/category/category-detail-hero";
 import { CategoryFiltersPanel } from "@/components/category/category-filter-panel";
-import { CategoryFilterUiProvider } from "@/components/category/category-filter-ui";
+import { FilterUiProvider } from "@/components/shared/filter-ui";
 import type { CategoryFilterData } from "@/components/category/category-filters";
 import { CategoryPagination } from "@/components/category/category-pagination";
 import { CategoryProductsPending } from "@/components/category/category-products-pending";
@@ -107,11 +108,11 @@ export default async function CategoryPage({ params, searchParams }: { params: P
     <main>
       <CategoryDetailHero category={heroResult.category} total={heroResult.total} dir={dir} />
       {/* provider بیرون از Suspense می‌ماند تا وضعیت پنل فیلتر با لود داده بعدی ریست نشود */}
-      <CategoryFilterUiProvider>
+      <FilterUiProvider>
         <Suspense fallback={<CategoryBodySkeleton />}>
           <CategoryListingSection slug={slug} locale={locale} searchParams={searchParams} />
         </Suspense>
-      </CategoryFilterUiProvider>
+      </FilterUiProvider>
     </main>
   );
 }
@@ -250,20 +251,6 @@ async function CategoryErrorBody({ retryHref }: { retryHref: string }) {
           </Link>
         }
       />
-    </div>
-  );
-}
-
-const stateLinkClass = "mt-2 inline-flex h-11 items-center justify-center rounded-full border border-border px-6 text-sm font-semibold text-foreground transition-colors hover:border-border-strong hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
-/** حالت خطا/خالی شبیه همان کارتی که صفحهٔ جستجو استفاده می‌کند. */
-function StateCard({ icon, title, hint, action }: { icon: ReactNode; title: string; hint: string; action: ReactNode }) {
-  return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-3xl border border-border bg-surface px-6 py-14 text-center">
-      <div className="mb-1 flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-secondary text-text-muted">{icon}</div>
-      <h2 className="text-xl font-bold text-foreground">{title}</h2>
-      <p className="text-sm leading-6 text-text-secondary">{hint}</p>
-      {action}
     </div>
   );
 }

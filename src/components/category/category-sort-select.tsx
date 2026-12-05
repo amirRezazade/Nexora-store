@@ -4,9 +4,9 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboard
 import { CaretDown, Check } from "@phosphor-icons/react/dist/ssr";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
+import { useFilterUi } from "@/components/shared/filter-ui";
 import { cn } from "@/lib/utils";
-import { useCategoryFilterUi } from "./category-filter-ui";
-import { CATEGORY_SORTS, buildCategoryHref, withSort, type CategoryListingParams, type CategorySort } from "@/lib/category-page/params";
+import { CATEGORY_SORTS, type CategorySort } from "@/lib/category-page/params";
 
 const SORT_LABEL_KEYS: Record<CategorySort, string> = {
   newest: "sortNewest",
@@ -17,15 +17,16 @@ const SORT_LABEL_KEYS: Record<CategorySort, string> = {
 };
 
 /**
- * دراپ‌داون ترتیب نمایش محصولات دسته.
+ * دراپ‌داون ترتیب نمایش محصولات فهرست.
  * گزینه‌ها همان چیزهایی‌اند که RPC می‌پذیرد؛ تغییر مقدار فقط URL را عوض می‌کند
- * و تمام فیلترهای فعلی را حفظ می‌کند (صفحه هم به ۱ برمی‌گردد). ناوبری داخل
- * transition مشترک است تا محصولات کم‌رنگ شوند و صفحه نپرد.
+ * (صفحه هم به ۱ برمی‌گردد). لینک‌ها به‌صورت داده از بیرون می‌آیند تا این
+ * کامپوننت بین صفحهٔ دسته و برند مشترک بماند (تابع به Client Component نمی‌رسد).
+ * ناوبری داخل transition مشترک است تا محصولات کم‌رنگ شوند و صفحه نپرد.
  */
-export function CategorySortSelect({ slug, params }: { slug: string; params: CategoryListingParams }) {
+export function CategorySortSelect({ params, sortHrefs }: { params: { sort: CategorySort }; sortHrefs: Record<CategorySort, string> }) {
   const t = useTranslations("category.detail");
   const router = useRouter();
-  const { isPending, runTransition } = useCategoryFilterUi();
+  const { isPending, runTransition } = useFilterUi();
 
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -66,7 +67,7 @@ export function CategorySortSelect({ slug, params }: { slug: string; params: Cat
   const select = (sort: CategorySort) => {
     setOpen(false);
     if (sort === params.sort) return;
-    runTransition(() => router.replace(buildCategoryHref(slug, withSort(params, sort)), { scroll: false }));
+    runTransition(() => router.replace(sortHrefs[sort], { scroll: false }));
   };
 
   const focusOption = (index: number) => {

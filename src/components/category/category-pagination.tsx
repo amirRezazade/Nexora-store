@@ -3,8 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { Pagination } from "@/components/shared/pagination";
+import { useFilterUi } from "@/components/shared/filter-ui";
 import { buildCategoryHref, withPage, type CategoryListingParams } from "@/lib/category-page/params";
-import { useCategoryFilterUi } from "./category-filter-ui";
 
 /**
  * آداپتر صفحه‌بندی فهرست دسته: پارامترهای فعلی فیلتر/ترتیب را در لینک حفظ
@@ -14,7 +14,7 @@ import { useCategoryFilterUi } from "./category-filter-ui";
 export function CategoryPagination({ slug, params, totalPages }: { slug: string; params: CategoryListingParams; totalPages: number }) {
   const t = useTranslations("category.detail");
   const router = useRouter();
-  const { isPending, runTransition } = useCategoryFilterUi();
+  const { isPending, runTransition } = useFilterUi();
 
   return (
     <Pagination
