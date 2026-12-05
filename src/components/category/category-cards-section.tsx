@@ -43,6 +43,7 @@ export async function CategoryCardsSection({ tree, counts, dir, locale }: { tree
       <li key={category.id}>
         <CategoryDropdown
           name={categoryName(category, locale)}
+          href={categoryHref(category.slug)}
           imageUrl={buildCategoryImageUrl(env.NEXT_PUBLIC_SUPABASE_URL, category.image_path)}
           productCountLabel={count == null ? null : t("productCount", { count })}
           subcategories={category.children.map((child) => {

@@ -40,9 +40,9 @@ export async function RootCategorySections({ subcategories, bestsellers, newest,
       {subcategories.length > 0 && (
         <section aria-labelledby="root-subcategories-title">
           <CategorySectionHeader id="root-subcategories-title" title={t("subcategoriesTitle")} subtitle={t("subcategoriesSubtitle")} />
-          <ul className="grid grid-cols-2 xs:grid-cols-[repeat(auto-fit,minmax(min(100%,185px),1fr))] items-start gap-3 sm:gap-4 ">
+          <ul className="grid grid-cols-2 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 items-start gap-2  ">
             {subcategories.map((subcategory) => (
-              <li key={subcategory.slug}>
+              <li key={subcategory.slug} className="max-w-55">
                 <CategoryCard name={subcategory.name} href={`/category/${encodeURIComponent(subcategory.slug)}`} imageUrl={buildCategoryPageImageUrl("categories", subcategory.image_path)} tagline={subcategory.tagline} productCountLabel={countT("productCount", { count: subcategory.product_count })} />
               </li>
             ))}
